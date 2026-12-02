@@ -30,6 +30,7 @@ export const th = {
   },
 
   nav: {
+    pageLoading: 'กำลังเปิดหน้า',
     back: 'กลับ',
     home: 'หน้าแรก',
     all: 'เมนูทั้งหมด',
