@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { checkScreen, freshStudentHome, watchErrors } from './helpers';
 
 // ต้นทุน FIFO (docs/phase5-spec.md ข้อ 7): ตั้งวิธีของบริษัท → ซื้อ 2 ราคา → ขาย → บัตรสต็อกแสดงชั้นต้นทุนที่เหลือ

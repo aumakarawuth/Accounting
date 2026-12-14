@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './fixtures';
 import { checkScreen, freshStudentHome, isPhone, watchErrors } from './helpers';
 
 // ใบสั่งซื้อ → จ่ายมัดจำ → ใบรับสินค้า (รับ 6 จาก 10) → ซื้อเชื่อจากใบรับสินค้า หักมัดจำ 1,070 (docs/phase5-spec.md ข้อ 5)

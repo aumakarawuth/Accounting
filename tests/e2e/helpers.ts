@@ -16,10 +16,10 @@ export const env = {
 export function watchErrors(page: Page): string[] {
   const errors: string[] = [];
   page.on('pageerror', (e) => {
-    // WebKit รายงาน prefetch ของ Next (?_rsc= หรือ &_rsc= เมื่อลิงก์มี query อยู่แล้ว) ที่ถูกยกเลิกเพราะเทสต์ page.goto ออกจากหน้ากลางคัน ว่า "access control checks"
-    // ไม่ใช่ปัญหาของแอป (ผู้ใช้จริงเปลี่ยนหน้าผ่านลิงก์ ไม่ unload หน้า) จึงข้ามเฉพาะข้อความนี้กับคำขอ _rsc
-    // และคำขอ /api/ ที่ยังค้างตอนออกจากหน้า (เช่น WatchBanner ดึง /api/me/watchers ซึ่งแอปจับ error ไว้แล้ว)
-    if (/([?&]_rsc=|\/api\/).*due to access control checks/.test(e.message)) return;
+    // WebKit รายงานคำขอของหน้าเดียวกันที่ถูกยกเลิกเพราะเทสต์ page.goto ออกจากหน้ากลางคัน ว่า "access control checks"
+    // พบกับ prefetch ของ Next (_rsc), /api/ ที่แอปจับ error ไว้แล้ว (เช่น /api/me/watchers) และ /sw.js
+    // แอปใช้ origin เดียว ไม่มี CORS จริง ผู้ใช้จริงเปลี่ยนหน้าผ่านลิงก์ไม่ unload หน้า: ข้ามเฉพาะคำขอไป localhost ที่ถูกยกเลิกแบบนี้
+    if (/localhost:\d+\/.*due to access control checks/.test(e.message)) return;
     errors.push(`pageerror: ${e.message}`);
   });
   page.on('console', (m) => {

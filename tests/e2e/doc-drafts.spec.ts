@@ -1,4 +1,4 @@
-import { test, expect, type TestInfo } from '@playwright/test';
+import { test, expect, type TestInfo } from './fixtures';
 import { checkScreen, isPhone, studentHome, watchErrors } from './helpers';
 
 // ร่างเอกสารขาย/ซื้อในเครื่อง: กรอกค้างไว้ → รีโหลด (เหมือนปิดแท็บ/แบตหมด) → กู้คืนครบพร้อมแถบแจ้ง → ทิ้งร่างได้

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { checkScreen, isPhone, studentHome, watchErrors } from './helpers';
 
 // กระดาษทำการ: ลงรายการปรับปรุง (AJ วันสิ้นเดือน) จากหน้าปรับปรุง/ปิดงวด → กระดาษทำการ 10 ช่องแสดงในช่องปรับปรุง

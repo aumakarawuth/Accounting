@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { checkScreen, freshStudentHome, watchErrors } from './helpers';
 
 // ยอดยกมาพร้อมรายตัว (docs/phase5-spec.md ข้อ 3) ทุกจอ:

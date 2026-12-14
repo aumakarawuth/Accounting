@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { test, expect, type TestInfo } from '@playwright/test';
+import { test, expect, type TestInfo } from './fixtures';
 import { checkScreen, studentHome, watchErrors } from './helpers';
 
 // เฟส 2.4 ภาษี: รายงานภาษีขาย/ซื้อของเดือน → ปิดภาษี (ภ.พ.30) → ลงเอกสารย้อนในเดือนที่ปิดไม่ได้ → บันทึกชำระ

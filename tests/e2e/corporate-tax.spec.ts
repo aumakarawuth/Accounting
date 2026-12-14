@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './fixtures';
 import { checkScreen, freshStudentHome, watchErrors } from './helpers';
 
 // ภาษีเงินได้นิติบุคคล (docs/phase7-spec.md ข้อ 2) ทุกจอ: ภ.ง.ด.51 ประมาณการ → ภ.ง.ด.50 สิ้นปี → ชำระ

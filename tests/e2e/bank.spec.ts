@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { checkScreen, studentHome, watchErrors } from './helpers';
 
 // กระทบยอดธนาคาร: นำเข้า statement แล้วหน้าแสดงรายการ สรุปยอด และเลือก statement ได้

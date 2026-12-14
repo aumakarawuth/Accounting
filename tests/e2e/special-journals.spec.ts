@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { checkScreen, freshStudentHome, isPhone, watchErrors } from './helpers';
 
 // สมุดรายวันเฉพาะ (docs/phase6-spec.md ข้อ 1) ทุกจอ: ลงทุน → ขายเชื่อ → รับชำระ → จ่ายค่าเช่า → ปรับปรุง

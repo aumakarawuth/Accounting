@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { keyboardLayoutVariants } from '../../apps/api/src/keyboard';
 import { checkScreen, env, freshStudent, login, watchErrors } from './helpers';
 

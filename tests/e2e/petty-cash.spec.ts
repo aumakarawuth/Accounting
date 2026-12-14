@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { checkScreen, freshStudentHome, watchErrors } from './helpers';
 
 // เงินสดย่อย + ฝาก/ถอน/โอนเงิน (docs/phase5-spec.md ข้อ 9): ฝากเงิน → ตั้งวงเงิน → จ่ายใบสำคัญ → เบิกชดเชย

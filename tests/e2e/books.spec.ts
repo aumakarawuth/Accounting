@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './fixtures';
 import { checkScreen, env, login, studentHome, watchErrors } from './helpers';
 
 // หน้าดูรายการ + กลับรายการ, ผังบัญชี, ปิดงวด, นโยบายความเป็นส่วนตัว (รันซ้ำได้ทั้ง 3 จอบนฐานข้อมูลเดียวกัน)

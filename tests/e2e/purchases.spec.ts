@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { test, expect, type Page, type TestInfo } from '@playwright/test';
+import { test, expect, type Page, type TestInfo } from './fixtures';
 import { checkScreen, isPhone, studentHome, watchErrors } from './helpers';
 
 // เฟส 2.3 ซื้อ: บันทึกซื้อเชื่อบริการตามขั้น (เห็นรายการบัญชีที่จะเกิด) → จ่ายชำระพร้อมหัก 3% → ใบสำคัญจ่าย + 50 ทวิ

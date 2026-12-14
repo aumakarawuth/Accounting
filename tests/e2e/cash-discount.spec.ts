@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { checkScreen, freshStudentHome, watchErrors } from './helpers';
 
 // ส่วนลดเงินสดตอนรับชำระ/จ่ายชำระ (docs/phase5-spec.md ข้อ 6): ใส่ส่วนลด ยอดรับ/จ่ายลดให้เอง เห็นรายการบัญชี 4210 / 5120

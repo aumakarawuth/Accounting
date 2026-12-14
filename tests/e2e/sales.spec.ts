@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { test, expect, type Page, type TestInfo } from '@playwright/test';
+import { test, expect, type Page, type TestInfo } from './fixtures';
 import { checkScreen, isPhone, studentHome, watchErrors } from './helpers';
 
 // เฟส 2.2 ขาย: ออกใบกำกับภาษี (มือถือ 4 ขั้น / จอใหญ่มีกระดาษตัวอย่าง) → ใบที่ผ่านแล้ว → รับชำระ → ลูกหนี้ → ยกเลิก

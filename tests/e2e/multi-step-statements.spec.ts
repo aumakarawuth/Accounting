@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { checkScreen, freshStudentHome, watchErrors } from './helpers';
 
 // งบการเงินหลายขั้น + สินค้าปลายงวดระบบสิ้นงวด (docs/phase5-spec.md ข้อ 2) ทุกจอ:

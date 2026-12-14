@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './fixtures';
 import { checkScreen, env, isPhone, login, studentHome, watchErrors } from './helpers';
 
 // ทดสอบทั้งระบบ (docs/full-system-test.md) ส่วนที่เพิ่มจากรอบนี้ ทั้ง 3 จอ:

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { checkScreen, studentHome, watchErrors } from './helpers';
 
 // เฟส 2.1 ข้อมูลหลัก: โปรไฟล์ภาษี ลูกค้า/ผู้ขาย สินค้า/บริการ (บริษัทเดียวกันทุกจอ รหัสจึงต่อท้ายด้วยชื่อจอ)

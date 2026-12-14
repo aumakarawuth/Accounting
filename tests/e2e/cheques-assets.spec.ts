@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { test, expect, type Page, type Request, type TestInfo } from '@playwright/test';
+import { test, expect, type Page, type Request, type TestInfo } from './fixtures';
 import { checkScreen, studentHome, watchErrors } from './helpers';
 
 // เฟส 3.3–3.4: รับชำระเป็นเช็คลงวันที่ล่วงหน้า → นำฝาก → เช็คผ่าน · จ่ายเช็คเอง → เช็คคืน (กลับรายการ)

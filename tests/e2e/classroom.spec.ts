@@ -1,4 +1,4 @@
-import { test, expect, type Browser, type TestInfo } from '@playwright/test';
+import { test, expect, type Browser, type TestInfo } from './fixtures';
 import { checkScreen, env, login, studentHome, watchErrors } from './helpers';
 
 // รหัสห้อง/QR และคอมเมนต์ปากกาแดง (รันซ้ำได้ทั้ง 3 จอบนฐานข้อมูลเดียวกัน)

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { test, expect, type Browser, type Page, type TestInfo } from '@playwright/test';
+import { test, expect, type Browser, type Page, type TestInfo } from './fixtures';
 import { checkScreen, env, isPhone, login, watchErrors } from './helpers';
 
 // เฟส 4: ครูสร้างชุดโจทย์ (หน้าจอ) → มอบหมายเป็นการสอบ → นักเรียนเริ่มสอบ ลงรายการ → ครูเห็นคะแนน เปิดเฉลย → นักเรียนเห็นผลและเฉลย

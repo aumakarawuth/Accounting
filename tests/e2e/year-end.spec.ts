@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { checkScreen, freshStudent, login, watchErrors } from './helpers';
 
 // ปิดบัญชีสิ้นปี (docs/phase5-spec.md ข้อ 1) ทุกจอ: ปีก่อนยังไม่ปิด = เตือนในงบทดลองปีใหม่

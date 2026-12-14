@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { checkScreen, studentHome, watchErrors } from './helpers';
 
 // หน้าแรกมีปุ่มสมุดรายวันใหม่ทุกจอ (รวมมือถือ) · แก้ไขรายการ: ฟอร์มเติมค่าเดิม → ผ่านรายการ = กลับรายการเดิม + ลงใหม่

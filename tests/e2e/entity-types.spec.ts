@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './fixtures';
 import { checkScreen, freshStudentHome, watchErrors } from './helpers';
 
 // ประเภทกิจการ (docs/phase7-spec.md ข้อ 1) ทุกจอ: ห้างหุ้นส่วน (แบ่งกำไรตามสัญญา) และบริษัทจำกัด (ประกาศ/จ่ายเงินปันผล)

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { checkScreen, freshStudentHome, watchErrors } from './helpers';
 
 // เงินเดือนแบบง่าย (docs/phase7-spec.md ข้อ 3) ทุกจอ: เพิ่มพนักงาน → ลงเงินเดือน (ประกันสังคมเพดาน 17,500) → นำส่ง → รายงาน
