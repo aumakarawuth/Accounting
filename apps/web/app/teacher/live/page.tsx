@@ -13,7 +13,7 @@ export default async function LiveIndex() {
       <h1 className="border-b-2 border-ink pb-2.5 font-doc text-[22px] font-bold">{th.live.chooseRoom}</h1>
       <ul className="border-t border-rule-strong bg-paper">
         {rooms.map((r) => (
-          <li key={r.id}><Link href={`/teacher/live/${r.id}`} className="flex min-h-12 items-center border-b border-rule px-4">{r.name} · {th.teacher.students(r.students.length)}</Link></li>
+          <li key={r.id}><Link href={`/teacher/live/${r.id}`} className="flex min-h-12 items-center border-b border-rule px-4"><span>{r.name}</span><span className="ml-auto text-sm text-ink2">{th.teacher.studentCount(r.students.length)}</span></Link></li>
         ))}
       </ul>
     </div>

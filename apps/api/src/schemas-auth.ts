@@ -37,11 +37,17 @@ export const ImportStudents = z.object({
     .refine((rows) => new Set(rows.map((r) => r.studentCode)).size === rows.length, 'มีรหัสนักเรียนซ้ำในไฟล์'),
 }).strict();
 
+const CompanyName = z.string().trim().min(1).max(120);
+// name = ชื่อเดียว (แบบเดิม) หรือ names หลายชื่อ + oneEach = แจกคนละ 1 บริษัทแบบสุ่มกระจายเท่ากัน
 export const OpenCompanies = z.object({
-  name: z.string().trim().min(1).max(120),
+  name: CompanyName.optional(),
+  names: z.array(CompanyName).min(1).max(20).optional(),
+  oneEach: z.boolean().default(false),
   mode: z.enum(['practice', 'submit']).default('practice'),
   entity: EntityInput.optional(),
-}).strict();
+}).strict().refine((b) => (b.name === undefined) !== (b.names === undefined), 'ใส่ชื่อบริษัทอย่างน้อย 1 ชื่อ');
+export const RenameClassroomCompany = z.object({ from: z.string().min(1).max(120), to: CompanyName }).strict();
+export const DeleteClassroomCompany = z.object({ name: z.string().min(1).max(120) }).strict();
 
 // รหัสห้อง: 6 ตัวจากชุดที่อ่านไม่สับสน (ตรงกับ check ใน DB) พิมพ์ตัวเล็ก/มีช่องว่างได้
 export const JoinCodeChars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';

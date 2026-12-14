@@ -6,7 +6,7 @@ import { postJson, type ApiError, type Staff } from '@/lib/api';
 import { th } from '@/i18n/th';
 import { nextSlipKey, type Slip } from '../PasswordSlips';
 
-type RowState = { confirm?: 'reset' | 'deactivate' | 'delete'; busy?: boolean; note?: string; error?: string; pw?: string };
+type RowState = { open?: boolean; confirm?: 'reset' | 'deactivate' | 'delete'; busy?: boolean; note?: string; error?: string; pw?: string };
 
 export function AdminStaff({ staff, onIssued }: { staff: Staff[]; onIssued: (s: Slip[]) => void }) {
   const router = useRouter();
@@ -104,6 +104,8 @@ export function AdminStaff({ staff, onIssued }: { staff: Staff[]; onIssued: (s: 
           <tbody>
             {staff.map((s) => {
               const st = rows[s.id] ?? {};
+              // ปุ่มรอง (รีเซ็ต ปิด ลบ) ซ่อนไว้ใต้ "จัดการ" ไม่ให้ทุกแถวมีปุ่มเรียงยาว · เปิดค้างระหว่างรอยืนยัน
+              const open = st.open || !!st.confirm;
               return (
                 <tr key={s.id} className={s.active ? '' : 'text-ink2'}>
                   <td className={cell}>{s.name}</td>
@@ -118,6 +120,11 @@ export function AdminStaff({ staff, onIssued }: { staff: Staff[]; onIssued: (s: 
                           {th.admin.actAs}
                         </button>
                       )}
+                      <button type="button" className={btn} aria-expanded={open} aria-label={th.admin.manageFor(s.name)}
+                        onClick={() => set(s.id, open ? {} : { open: true })}>
+                        {th.admin.manage}
+                      </button>
+                      {open && <>
                       {st.confirm === 'reset' && (
                         <input aria-label={th.admin.newPassword} placeholder={th.admin.newPasswordHint} className="h-11 w-48 rounded-doc border border-rule-input bg-paper px-3 text-sm"
                           value={st.pw ?? ''} onChange={(e) => set(s.id, { ...st, pw: e.target.value })} />
@@ -135,6 +142,7 @@ export function AdminStaff({ staff, onIssued }: { staff: Staff[]; onIssued: (s: 
                       <button type="button" disabled={st.busy} className={`${btn} border-red text-red ${st.confirm === 'delete' ? 'bg-red text-paper' : ''} disabled:bg-disabled disabled:text-ink2`} onClick={() => act(s, 'delete')}>
                         {st.confirm === 'delete' ? th.admin.confirmDelete : th.admin.delete}
                       </button>
+                      </>}
                     </div>
                     {(st.note || st.error) && <p role="status" className={`mt-1 text-sm ${st.error ? 'neg' : ''}`}>{st.note ?? st.error}</p>}
                   </td>
