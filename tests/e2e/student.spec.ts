@@ -8,7 +8,12 @@ test('สมุดรายวัน: ไม่ดุลกดผ่านรา
 
   await page.goto(`${home}/journal/new`);
   const codes = page.getByRole('combobox');
-  await codes.nth(0).fill('1110');
+  // โหลดหน้าเต็มแล้วพิมพ์ทันที: Safari บางจังหวะพิมพ์ก่อน React พร้อม รายการตัวเลือกจึงไม่ขึ้น · พิมพ์ซ้ำจนตัวเลือกขึ้น
+  await expect(async () => {
+    await codes.nth(0).fill('');
+    await codes.nth(0).fill('1110');
+    await expect(page.getByRole('option', { name: /1110/ })).toBeVisible({ timeout: 1_000 });
+  }).toPass();
   await page.getByRole('option', { name: /1110/ }).click();
   await codes.nth(1).fill('4120');
   await page.getByRole('option', { name: /4120/ }).click();
