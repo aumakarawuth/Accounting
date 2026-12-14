@@ -962,6 +962,9 @@ export const th = {
 
   admin: {
     title: 'ผู้ดูแลระบบ',
+    actAs: 'เข้าดูในฐานะครู',
+    actingBanner: (admin: string, teacher: string) => `${admin} (ผู้ดูแล) กำลังเข้าดูในฐานะ ${teacher} · ทุกการแก้ไขบันทึกในประวัติว่าแทนโดยผู้ดูแล`,
+    stopActing: 'กลับหน้าผู้ดูแล',
     staff: 'ครูและผู้ดูแล',
     classrooms: 'ห้องเรียน',
     audit: 'audit log',

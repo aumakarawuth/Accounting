@@ -84,12 +84,22 @@ export function authRoutes(app: FastifyInstance, deps: { pool: pg.Pool; auth: Au
   app.get('/auth/me', async (req) => {
     const u = await auth.authenticate(req);
     if (!u) throw new HttpError(401, 'unauthenticated', 'ต้องเข้าใช้งานก่อน');
-    return { id: u.id, role: u.role, displayName: u.displayName, studentCode: u.studentCode, mustChange: u.mustChange };
+    return { id: u.id, role: u.role, displayName: u.displayName, studentCode: u.studentCode, mustChange: u.mustChange,
+      impersonator: u.impersonator ?? null };
+  });
+
+  // ผู้ดูแลเลิกเข้าดูในฐานะครู กลับเป็นตัวเอง
+  app.post('/auth/stop-acting', async (req) => {
+    const u = await auth.authenticate(req);
+    if (!u?.tokenHash) throw new HttpError(401, 'unauthenticated', 'ต้องเข้าใช้งานก่อน');
+    if (u.impersonator) await withUser(pool, u, (c) => c.query('select app.session_stop_acting($1)', [u.tokenHash]));
+    return { ok: true };
   });
 
   app.post('/auth/change-password', async (req) => {
     const u = await auth.authenticate(req);
     if (!u?.tokenHash) throw new HttpError(401, 'unauthenticated', 'ต้องเข้าใช้งานก่อน');
+    if (u.impersonator) throw new HttpError(403, 'acting_as', 'กำลังเข้าดูในฐานะครู เปลี่ยนรหัสผ่านของครูไม่ได้');
     const body = ChangePassword.parse(req.body);
     await withUser(pool, u, async (c) => {
       const current = (await c.query('select app.my_password_hash() h')).rows[0]?.h ?? null;

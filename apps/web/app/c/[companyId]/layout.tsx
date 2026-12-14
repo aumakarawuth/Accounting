@@ -5,6 +5,7 @@ import { PresenceReporter } from '@/components/PresenceReporter';
 import { ExamClock } from '@/components/exercises/ExamClock';
 import { DemoScale } from '@/components/exercises/DemoScale';
 import type { ApiError, Company } from '@/lib/api';
+import { ActingBanner } from '@/components/ActingBanner';
 import { requireMe, serverApi } from '@/lib/server-api';
 import { monthLabel, todayIso } from '@/lib/date';
 
@@ -34,6 +35,7 @@ export default async function CompanyLayout({
   return (
     // พิมพ์เอกสาร: ซ่อนแถบบน/เมนู ให้เหลือแต่กระดาษ
     <div className="flex h-dvh flex-col print:block print:h-auto">
+      {me.impersonator && <ActingBanner admin={me.impersonator.name} teacher={me.displayName} />}
       <div className="contents print:hidden">
       <Topbar company={company.name} home={`/c/${companyId}`} month={monthLabel(todayIso())} mode={mode} work={company.mode === 'submit' ? company.status : null} user={`${me.studentCode ?? ''} ${me.displayName}`.trim()} userId={me.id} />
       {clock && <ExamClock deadline={asg.deadline!} serverNow={asg.now} />}

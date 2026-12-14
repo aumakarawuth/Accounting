@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { LogoutButton } from '@/components/LogoutButton';
+import { ActingBanner } from '@/components/ActingBanner';
 import { requireMe } from '@/lib/server-api';
 import { th } from '@/i18n/th';
 
@@ -9,6 +10,7 @@ export default async function TeacherLayout({ children }: { children: React.Reac
   const me = await requireMe('teacher');
   return (
     <div className="flex min-h-dvh flex-col">
+      {me.impersonator && <ActingBanner admin={me.impersonator.name} teacher={me.displayName} />}
       {/* มือถือ: ชื่อระบบ + ผู้ใช้แถวบน เมนูเต็มความกว้างแถวล่าง (ไม่ล้นจอ) */}
       <header className="print:hidden flex flex-wrap items-center gap-x-4 border-b border-rule-strong bg-paper px-4 text-[15px] sm:px-6">
         <span className="mr-2 flex min-h-[52px] items-center font-semibold">{th.app.name} · {th.app.teacherSuffix}</span>

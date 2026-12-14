@@ -25,7 +25,9 @@ export const patchJson = <T>(path: string, data: unknown) =>
 export const putJson = <T>(path: string, data: unknown) =>
   api<T>(path, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) });
 
-export type Me = { id: string; role: 'admin' | 'teacher' | 'student' | 'ta'; displayName: string; studentCode: string | null; mustChange: boolean };
+export type Me = { id: string; role: 'admin' | 'teacher' | 'student' | 'ta'; displayName: string; studentCode: string | null; mustChange: boolean;
+  /** ผู้ดูแลที่กำลังเข้าดูในฐานะครูคนนี้ */
+  impersonator?: { id: string; name: string } | null };
 export type WorkStatus = 'draft' | 'submitted' | 'reviewing' | 'returned' | 'passed' | 'closed';
 export type Company = { id: string; name: string; version: number; can_write: boolean; mode: 'practice' | 'submit'; status: WorkStatus | null; locked: boolean; assignment: CompanyAssignment | null };
 export type Account = { code: string; name: string; type: string; normal_side: 'debit' | 'credit' };

@@ -20,6 +20,15 @@ export function adminRoutes(app: FastifyInstance, deps: { pool: pg.Pool; auth: A
         where u.role <> 'student' and u.school_id = app.current_school_id()
         order by u.active desc, u.role, u.display_name`)).rows));
 
+  // เข้าดูในฐานะครู: เซสชันนี้ใช้ตัวตนครูจนกด "กลับหน้าผู้ดูแล" (POST /auth/stop-acting)
+  app.post('/admin/act-as', async (req) => {
+    const { userId: id } = UserParams.parse(req.body);
+    const user = await admin(req);
+    if (!user.tokenHash) throw new HttpError(401, 'unauthenticated', 'ต้องเข้าใช้งานก่อน');
+    const name = await withUser(pool, user, async (c) => (await c.query('select app.session_act_as($1, $2) n', [user.tokenHash, id])).rows[0].n);
+    return { ok: true, teacher: name };
+  });
+
   app.post('/admin/staff', async (req, reply) => {
     const body = CreateStaff.parse(req.body);
     const temp = temporaryPassword();

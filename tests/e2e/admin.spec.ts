@@ -45,3 +45,22 @@ test('ผู้ดูแลระบบเปิด/ปิดแบบกระ�
     await restore();
   }
 });
+
+test('ผู้ดูแลเข้าดูในฐานะครู: เห็นแถบเตือนทุกหน้า ดูโจทย์และห้องของครูได้ แล้วกลับหน้าผู้ดูแล', async ({ page }, info) => {
+  const errors = watchErrors(page);
+  await login(page, 'staff', env.adminEmail, env.adminPassword);
+  await page.waitForURL('**/admin');
+  const row = page.getByRole('row').filter({ hasText: 'ครูสมศรี' });
+  await row.getByRole('button', { name: 'เข้าดูในฐานะครู' }).click();
+  await page.waitForURL('**/teacher');
+  const banner = page.getByRole('status').filter({ hasText: 'กำลังเข้าดูในฐานะ ครูสมศรี' });
+  await expect(banner).toBeVisible();
+  await checkScreen(page, info, 'admin-acting-teacher');
+  await page.getByRole('link', { name: 'โจทย์', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'โจทย์' }).first()).toBeVisible();
+  await expect(banner).toBeVisible();
+  await banner.getByRole('button', { name: 'กลับหน้าผู้ดูแล' }).click();
+  await page.waitForURL('**/admin');
+  await expect(page.getByRole('button', { name: 'เข้าดูในฐานะครู' }).first()).toBeVisible();
+  expect(errors).toEqual([]);
+});
