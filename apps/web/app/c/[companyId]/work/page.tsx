@@ -9,14 +9,17 @@ import { th } from '@/i18n/th';
 // งานของฉัน: สถานะการส่งงาน (โหมดส่งงาน) และรายการที่ครูคอมเมนต์ไว้ (200 รายการล่าสุด)
 export default async function WorkPage({ params }: { params: Promise<{ companyId: string }> }) {
   const { companyId } = await params;
-  const [company, entries] = await Promise.all([
-    serverApi<Company>(`/companies/${companyId}`),
-    serverApi<EntryRow[]>(`/companies/${companyId}/journal`),
+  // รายการบัญชีเริ่มดึงพร้อมข้อมูลบริษัท · ส่วนที่ขึ้นกับโหมดบริษัท (สถานะส่งงาน/โจทย์) ดึงพร้อมกันในรอบที่สอง (เดิมสามรอบ)
+  const entriesReq = serverApi<EntryRow[]>(`/companies/${companyId}/journal`);
+  entriesReq.catch(() => {});
+  const company = await serverApi<Company>(`/companies/${companyId}`);
+  const [entries, sub, [view, accounts]] = await Promise.all([
+    entriesReq,
+    company.mode === 'submit' ? serverApi<Submission>(`/companies/${companyId}/submission`) : null,
+    company.assignment
+      ? Promise.all([serverApi<AssignmentView>(`/companies/${companyId}/assignment`), serverApi<Account[]>(`/companies/${companyId}/accounts`)])
+      : ([null, []] as const),
   ]);
-  const sub = company.mode === 'submit' ? await serverApi<Submission>(`/companies/${companyId}/submission`) : null;
-  const [view, accounts] = company.assignment
-    ? await Promise.all([serverApi<AssignmentView>(`/companies/${companyId}/assignment`), serverApi<Account[]>(`/companies/${companyId}/accounts`)])
-    : [null, []];
   const commented = entries.filter((e) => e.comments > 0);
   return (
     <div className="flex flex-col gap-5 p-4 sm:p-6">
