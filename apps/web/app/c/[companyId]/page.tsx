@@ -19,7 +19,7 @@ export default async function CompanyHome({ params }: { params: Promise<{ compan
     <div className="flex flex-col gap-5 p-4 sm:p-6">
       <div className="flex items-end gap-3 border-b-2 border-ink pb-2.5">
         <div>
-          <h1 className="font-doc text-[22px] font-bold sm:text-2xl">{th.journal.heading(company.name, monthLabel(month))}</h1>
+          <h1 className="font-doc text-[22px] font-bold sm:text-2xl">{th.journal.heading(monthLabel(month))}</h1>
           <p className="text-[15px] text-ink2">{th.journal.entriesCount(entries.length)}</p>
         </div>
         <Link href={`/c/${companyId}/journal/new`} className="ml-auto inline-flex min-h-11 shrink-0 items-center gap-3.5 rounded-doc bg-ink px-4 font-medium text-paper max-sm:min-h-12">

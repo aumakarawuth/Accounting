@@ -28,12 +28,21 @@ test('รหัสห้อง: ครูสร้างรหัสและฉ
     // รอบก่อน (จออื่น) สร้างรหัสไว้แล้ว: เปลี่ยนใหม่ แล้วรอจนจอแสดงรหัสใหม่ (ไม่ใช่รหัสเดิมที่ยังค้างอยู่)
     const old = (await codeText.textContent())!;
     await room.getByRole('button', { name: 'เปลี่ยนรหัสใหม่' }).click();
-    await room.getByRole('button', { name: 'ยืนยันเปลี่ยนรหัส (รหัสเดิมใช้ไม่ได้)' }).click();
+    await room.getByRole('button', { name: 'ยืนยันเปลี่ยนรหัส' }).click();
     await expect(codeText).not.toHaveText(old);
   }
   await expect(room.getByRole('button', { name: 'เปลี่ยนรหัสใหม่' })).toBeEnabled();
   const code = (await codeText.textContent())!;
   await checkScreen(teacher, info, 'teacher-join-code');
+
+  // ปุ่มรีเซ็ต/ออกจากระบบ/ลบ ของแต่ละคนซ่อนไว้ใต้ "จัดการ" · เปิดแล้วปิด ไม่กดปุ่มที่เปลี่ยนข้อมูล
+  const manage = room.getByRole('button', { name: /^จัดการ / }).first();
+  await expect(room.getByRole('button', { name: 'รีเซ็ตรหัสผ่าน' })).toHaveCount(0);
+  await manage.click();
+  await expect(manage).toHaveAttribute('aria-expanded', 'true');
+  await expect(room.getByRole('button', { name: 'รีเซ็ตรหัสผ่าน' })).toBeVisible();
+  await manage.click();
+  await expect(room.getByRole('button', { name: 'รีเซ็ตรหัสผ่าน' })).toHaveCount(0);
 
   await room.getByRole('link', { name: 'แสดง QR ขึ้นจอ' }).click();
   await expect(teacher.getByRole('heading', { name: `เข้าห้อง ${ROOM}` })).toBeVisible();

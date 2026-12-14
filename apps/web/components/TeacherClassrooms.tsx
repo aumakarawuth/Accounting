@@ -9,7 +9,7 @@ import { OpenCompanies } from './OpenCompanies';
 import { JoinCodePanel } from './JoinCodePanel';
 import { StudentImport } from './StudentImport';
 
-type RowState = { pw?: string; confirm?: boolean; confirmDelete?: boolean; busy?: boolean; note?: string; error?: string };
+type RowState = { open?: boolean; pw?: string; confirm?: boolean; confirmDelete?: boolean; busy?: boolean; note?: string; error?: string };
 
 // รีเซ็ตรหัส: กดสองจังหวะ (ปุ่มเปลี่ยนเป็น "ยืนยัน" ในที่เดิม ไม่ใช้ popup) รหัสชั่วคราวไปรวมที่ใบรหัสผ่านด้านล่าง
 export function TeacherClassrooms({ rooms }: { rooms: Classroom[] }) {
@@ -61,7 +61,7 @@ export function TeacherClassrooms({ rooms }: { rooms: Classroom[] }) {
           <section key={room.id} className="flex flex-col gap-2">
             <div className="flex flex-wrap items-center gap-3">
               <h2 className="text-[17px] font-semibold">
-                {room.name} <span className="font-normal text-ink2">· {th.teacher.students(room.students.length)}</span>
+                {room.name} <span className="ml-2 font-normal text-ink2">{th.teacher.studentCount(room.students.length)}</span>
               </h2>
               <button type="button" className={`${btn} ml-auto`} aria-expanded={importing === room.id}
                 onClick={() => setImporting(importing === room.id ? null : room.id)}>
@@ -79,11 +79,18 @@ export function TeacherClassrooms({ rooms }: { rooms: Classroom[] }) {
               <ul className="border-t border-rule-strong bg-paper">
                 {room.students.map((s) => {
                   const st = state[s.id] ?? {};
+                  // ปุ่มรีเซ็ต ออกจากระบบ ลบ ซ่อนไว้ใต้ "จัดการ" (ห้อง 40 คนเคยมี 120 ปุ่ม) · เปิดค้างระหว่างรอยืนยัน
+                  const open = st.open || !!st.confirm || !!st.confirmDelete;
                   return (
                     <li key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-rule px-4 py-2.5">
                       <span className="font-num">{s.studentCode}</span>
                       <span className="min-w-0 flex-1">{s.name}</span>
                       <span className={`text-sm ${s.companies === 0 ? 'text-ink2' : ''}`}>{th.teacher.companyCount(s.companies)}</span>
+                      <button type="button" className={btn} aria-expanded={open} aria-label={th.admin.manageFor(s.name)}
+                        onClick={() => set(s.id, open ? {} : { open: true })}>
+                        {th.admin.manage}
+                      </button>
+                      {open && <>
                       {st.confirm && (
                         <input aria-label={th.admin.newPassword} placeholder={th.admin.newPasswordHint} className="h-11 w-44 rounded-doc border border-rule-input bg-paper px-3 text-base"
                           value={st.pw ?? ''} onChange={(e) => set(s.id, { ...st, pw: e.target.value })} />
@@ -95,6 +102,7 @@ export function TeacherClassrooms({ rooms }: { rooms: Classroom[] }) {
                       <button type="button" disabled={st.busy} className={`${btn} border-red text-red ${st.confirmDelete ? 'bg-red text-paper' : ''} disabled:bg-disabled disabled:text-ink2`} onClick={() => remove(s.id)}>
                         {st.confirmDelete ? th.teacher.confirmDeleteStudent : th.teacher.deleteStudent}
                       </button>
+                      </>}
                       {(st.note || st.error) && (
                         <p role="status" className={`basis-full text-sm ${st.error ? 'neg' : ''}`}>{st.note ?? st.error}</p>
                       )}
