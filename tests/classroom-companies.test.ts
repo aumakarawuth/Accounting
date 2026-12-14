@@ -126,6 +126,23 @@ describe('สรุป เปลี่ยนชื่อ ลบ', () => {
     expect((await as(teacher, 'POST', `/classrooms/${room}/companies/delete`, { name: 'ไม่มีชื่อนี้' })).json()).toEqual({ deleted: 0, kept: 0 });
   });
 
+  it('บริษัทที่มีแค่สินค้า ลูกค้า คลัง (ยังไม่ลงรายการ) ลบได้ · ไม่บันทึกข้อมูลย่อยที่ลบทีละแถว', async () => {
+    await as(teacher, 'POST', `/classrooms/${room}/companies`, { name: 'มีแค่ข้อมูลหลัก' });
+    const co = (await as(s2, 'GET', '/me/companies')).json().find((c: { name: string }) => c.name === 'มีแค่ข้อมูลหลัก').id as string;
+    for (const [url, body] of [
+      ['items', { code: 'A', name: 'สินค้า A', unit: 'ชิ้น', isService: false, trackInventory: true }],
+      ['parties', { code: 'C1', name: 'ลูกค้าหนึ่ง', isCustomer: true, isVendor: false, vatRegistered: false }],
+      ['warehouses', { code: 'BKK', name: 'คลังกรุงเทพ' }],
+    ] as const) {
+      const r = await as(s2, 'POST', `/companies/${co}/${url}`, body);
+      expect(r.statusCode, r.body).toBeLessThan(300);
+    }
+    expect((await as(teacher, 'POST', `/classrooms/${room}/companies/delete`, { name: 'มีแค่ข้อมูลหลัก' })).json()).toEqual({ deleted: 3, kept: 0 });
+    expect((await db.query('select count(*)::int n from acc.items where company_id = $1', [co])).rows[0].n).toBe(0);
+    const audit = await db.query<{ table_name: string }>(`select table_name from acc.audit_log where company_id = $1 and op = 'DELETE'`, [co]);
+    expect(audit.rows.map((x) => x.table_name)).toEqual(['companies']);
+  });
+
   it('ครูห้องอื่นและนักเรียน ดู/เปลี่ยนชื่อ/ลบไม่ได้', async () => {
     for (const u of [other, s1]) {
       expect((await as(u, 'GET', `/classrooms/${room}/companies`)).statusCode).toBe(403);

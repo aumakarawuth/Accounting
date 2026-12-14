@@ -589,7 +589,7 @@ export const th = {
     renamed: (n: number) => `เปลี่ยนชื่อแล้ว ${n} คน`,
     deleteCompany: 'ลบบริษัทที่ยังว่าง',
     confirmDeleteCompany: 'ยืนยันลบ คนที่ลงรายการแล้วไม่ถูกลบ',
-    companyDeleted: (deleted: number, kept: number) => (kept > 0 ? `ลบแล้ว ${deleted} คน เก็บไว้ ${kept} คนที่ลงรายการแล้ว` : `ลบแล้ว ${deleted} คน`),
+    companyDeleted: (deleted: number, kept: number) => (kept > 0 ? `ลบแล้ว ${deleted} คน เก็บไว้ ${kept} คนที่ลงรายการหรือส่งงานแล้ว` : `ลบแล้ว ${deleted} คน`),
     companyName: 'ชื่อบริษัท',
     companyNameDefault: 'บริษัท ก. จำกัด',
     openSubmit: 'เปิดบริษัท',
