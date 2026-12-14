@@ -15,14 +15,16 @@ const qty = (s: string) => s.replace(/\.?0+$/, '') || '0';
 export default async function InventoryPage({ params, searchParams }: { params: Promise<{ companyId: string }>; searchParams: Promise<{ item?: string }> }) {
   const { companyId } = await params;
   const { item } = await searchParams;
-  const r = await serverApi<InventoryOverview>(`/companies/${companyId}/inventory`);
-  let card: StockCard | null = null;
-  if (item && /^[A-Za-z0-9-]{1,20}$/.test(item)) {
-    card = await serverApi<StockCard>(`/companies/${companyId}/inventory/${encodeURIComponent(item.toUpperCase())}`).catch((e: ApiError) => {
-      if (e.status === 404) return null;
-      throw e;
-    });
-  }
+  // ภาพรวมกับบัตรสต็อกดึงพร้อมกัน
+  const [r, card] = await Promise.all([
+    serverApi<InventoryOverview>(`/companies/${companyId}/inventory`),
+    item && /^[A-Za-z0-9-]{1,20}$/.test(item)
+      ? serverApi<StockCard>(`/companies/${companyId}/inventory/${encodeURIComponent(item.toUpperCase())}`).catch((e: ApiError) => {
+        if (e.status === 404) return null;
+        throw e;
+      })
+      : null,
+  ]);
   const same = r.totalValue === r.glBalance;
   const editable = r.company.canWrite && !r.company.locked;
   const multi = r.warehouses.length > 1; // แสดงยอดแยกคลังเมื่อมีมากกว่าคลังหลัก

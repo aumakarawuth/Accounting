@@ -18,15 +18,20 @@ export default async function NewSalesDocument({
   if (isNote && !sp.ref) notFound();
   const fromId = kind === 'invoice' ? sp.order : kind === 'sales-order' ? sp.from : undefined;
   if (fromId && !UUID.test(fromId)) notFound();
+  // ดึงพร้อมกันทุกคำขอ (เดิมรอทีละคำขอ)
+  const formReq = serverApi<SalesFormData>(`/companies/${companyId}/sales/form`);
+  formReq.catch(() => {}); // เอกสารอ้างอิงไม่พบ → notFound ก่อน: ไม่ให้ค้างเป็น unhandled rejection
   let refDoc: SalesDocument | null;
   let fromDoc: SalesOrderDetail | null;
   try {
-    refDoc = isNote ? await serverApi<SalesDocument>(`/companies/${companyId}/sales/documents/${sp.ref}`) : null;
-    fromDoc = fromId ? await serverApi<SalesOrderDetail>(`/companies/${companyId}/sales-orders/${fromId}`) : null;
+    [refDoc, fromDoc] = await Promise.all([
+      isNote ? serverApi<SalesDocument>(`/companies/${companyId}/sales/documents/${sp.ref}`) : null,
+      fromId ? serverApi<SalesOrderDetail>(`/companies/${companyId}/sales-orders/${fromId}`) : null,
+    ]);
   } catch (e) {
     if ([400, 404].includes((e as ApiError).status)) notFound();
     throw e;
   }
-  const form = await serverApi<SalesFormData>(`/companies/${companyId}/sales/form`);
+  const form = await formReq;
   return <SalesDocumentForm key={`${kind}-${sp.ref ?? ''}-${fromId ?? ''}`} companyId={companyId} kind={kind} form={form} refDoc={refDoc} fromDoc={fromDoc} />;
 }

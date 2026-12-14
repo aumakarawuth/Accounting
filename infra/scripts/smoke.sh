@@ -53,11 +53,10 @@ c -D "$work/ha" -o /dev/null "$base/api/auth/me"
 grep -qi '^cache-control: no-store' "$work/ha" || fail "API ไม่ตอบ no-store"
 echo "ผ่าน"
 
-step "ฐานข้อมูล: แอปใช้ app_web ผ่าน PgBouncer, ห้ามสร้างตาราง, LISTEN ต่อตรง"
+step "ฐานข้อมูล: แอปใช้ app_web ผ่าน PgBouncer, ห้ามสร้างตาราง"
 psql_db -c "select usename, count(*) from pg_stat_activity where usename = 'app_web' group by 1" | grep -q app_web || fail "API ไม่ได้ต่อด้วย app_web"
 docker compose exec -T -e PGPASSWORD="$(sed -n 's/^APP_DB_PASSWORD=//p' .env)" db \
   psql -h pgbouncer -p 6432 -U app_web -d accounting -XAtq -c 'create table public.x (a int)' 2>&1 | grep -q 'permission denied' || fail "app_web สร้างตารางได้"
-psql_db -c "select count(*) from pg_stat_activity where usename = 'app_web' and query ilike 'listen%'" | grep -qv '^0$' || fail "ไม่มี LISTEN ของ API"
 echo "ผ่าน"
 
 step "ผู้ดูแล + ครู + ห้อง + บริษัท + รายการบัญชี (ผ่าน API จริง)"
@@ -65,6 +64,8 @@ admin_pw=$(docker compose exec -T -e ADMIN_DATABASE_URL="postgres://postgres:$(s
   node dist/cli/create-admin.js admin-smoke@example.test "ผู้ดูแลทดสอบ" "โรงเรียนทดสอบ" | sed -n 's/.*รหัสชั่วคราว \([^ ]*\) .*/\1/p')
 [ -n "$admin_pw" ] || fail "สร้างผู้ดูแลไม่ได้"
 node "$root/infra/scripts/smoke-flow.mjs" "$base" "$work/ca.crt" admin-smoke@example.test "$admin_pw" "$work/flow.json"
+# API ต่อ LISTEN เมื่อมีผู้ฟังจริงเท่านั้น และปล่อยหลังไม่มีผู้ฟัง 60 วินาที (#65): ตรวจหลังขั้นตอนข้างบนเปิดสตรีม SSE แล้ว
+psql_db -c "select count(*) from pg_stat_activity where usename = 'app_web' and query ilike 'listen%'" | grep -qv '^0$' || fail "ไม่มี LISTEN ของ API"
 
 step "backup → เขียนเพิ่มหลัง backup → ซ้อมกู้คืน"
 for _ in $(seq 1 60); do docker compose exec -T backup sh -c 'test -f /backups/last-success' && break; sleep 2; done

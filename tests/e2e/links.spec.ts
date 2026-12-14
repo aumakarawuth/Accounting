@@ -12,6 +12,9 @@ async function visitAll(page: Page, hrefs: string[]) {
   const bad: string[] = [];
   for (const href of hrefs) {
     const r = await page.goto(href);
+    // หน้าที่อยู่ใต้ loading.tsx แล้ว redirect (เช่น ดูสดที่มีห้องเดียว): ถ้าส่งหน้าไปแล้ว Next เปลี่ยนหน้าด้วย meta refresh หลังโหลดเสร็จ
+    // รอให้ไปถึงหน้าปลายทางก่อน ไม่ให้ไปขัดการเปิดลิงก์ถัดไป
+    if (await page.locator('meta#__next-page-redirect').count()) await page.waitForURL((u) => u.pathname !== href);
     const status = r?.status() ?? 0;
     const notFound = await page.getByText('ไม่พบหน้านี้').or(page.getByText('This page could not be found')).count();
     if (status >= 400 || notFound > 0) bad.push(`${href} → ${status}`);

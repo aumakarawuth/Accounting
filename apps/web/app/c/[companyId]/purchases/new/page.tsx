@@ -19,18 +19,23 @@ export default async function NewPurchase({
   const orderId = !isNote && sp.order ? sp.order : null;
   const receiptId = !isNote && sp.receipt && UUID.test(sp.receipt) ? sp.receipt : null;
   if (orderId && !UUID.test(orderId)) notFound();
+  // ดึงพร้อมกันทุกคำขอ (เดิมรอทีละคำขอ: บน Vercel แต่ละรอบไปกลับฐานข้อมูลบวกเวลาเข้าไปตรง ๆ)
+  const formReq = serverApi<PurchaseFormData>(`/companies/${companyId}/purchases/form`);
+  formReq.catch(() => {}); // เอกสารอ้างอิงไม่พบ → notFound ก่อน: ไม่ให้ค้างเป็น unhandled rejection
   let refDoc: PurchaseDocument | null;
   let order: PurchaseOrderDetail | null;
   let receipt: PurchaseDocument | null;
   try {
-    refDoc = isNote ? await serverApi<PurchaseDocument>(`/companies/${companyId}/purchases/documents/${sp.ref}`) : null;
-    order = orderId ? await serverApi<PurchaseOrderDetail>(`/companies/${companyId}/purchase-orders/${orderId}`) : null;
-    receipt = receiptId ? await serverApi<PurchaseDocument>(`/companies/${companyId}/purchases/documents/${receiptId}`) : null;
+    [refDoc, order, receipt] = await Promise.all([
+      isNote ? serverApi<PurchaseDocument>(`/companies/${companyId}/purchases/documents/${sp.ref}`) : null,
+      orderId ? serverApi<PurchaseOrderDetail>(`/companies/${companyId}/purchase-orders/${orderId}`) : null,
+      receiptId ? serverApi<PurchaseDocument>(`/companies/${companyId}/purchases/documents/${receiptId}`) : null,
+    ]);
   } catch (e) {
     if ([400, 404].includes((e as ApiError).status)) notFound();
     throw e;
   }
-  const form = await serverApi<PurchaseFormData>(`/companies/${companyId}/purchases/form`);
+  const form = await formReq;
   return (
     <PurchaseForm key={`${kind}-${sp.ref ?? ''}-${orderId ?? ''}-${receiptId ?? ''}`} companyId={companyId} kind={kind} form={form} refDoc={refDoc}
       fromOrder={order} receiptId={receipt?.kind === 'goods_receipt' ? receipt.id : null} initialParty={receipt?.partyCode} />

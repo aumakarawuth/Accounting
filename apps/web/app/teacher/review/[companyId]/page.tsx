@@ -13,6 +13,16 @@ import { th } from '@/i18n/th';
 // ครูตรวจงาน: อ่านอย่างเดียว ทุกครั้งที่เปิดถูกบันทึก (API /submission บันทึกการเปิดดู)
 export default async function ReviewPage({ params }: { params: Promise<{ companyId: string }> }) {
   const { companyId } = await params;
+  // ทุกคำขอเริ่มพร้อมข้อมูลบริษัท (เดิมรอบริษัทก่อนแล้วค่อยดึงที่เหลือ = สามรอบ)
+  const month = todayIso().slice(0, 7);
+  const rest = Promise.all([
+    serverApi<Submission>(`/companies/${companyId}/submission`),
+    serverApi<EntryRow[]>(`/companies/${companyId}/journal`),
+    serverApi<Statements>(`/companies/${companyId}/statements?month=${month}&scope=ytd`),
+    serverApi<TeacherSubmission[]>('/teacher/submissions'),
+    serverApi<Periods>(`/companies/${companyId}/periods`),
+  ]);
+  rest.catch(() => {}); // บริษัทไม่พบ → notFound ก่อน: ไม่ให้ค้างเป็น unhandled rejection
   let company: Company;
   try {
     company = await serverApi<Company>(`/companies/${companyId}`);
@@ -20,17 +30,12 @@ export default async function ReviewPage({ params }: { params: Promise<{ company
     if ([400, 404].includes((e as ApiError).status)) notFound();
     throw e;
   }
-  const month = todayIso().slice(0, 7);
-  const [sub, entries, st, list, periods] = await Promise.all([
-    serverApi<Submission>(`/companies/${companyId}/submission`),
-    serverApi<EntryRow[]>(`/companies/${companyId}/journal`),
-    serverApi<Statements>(`/companies/${companyId}/statements?month=${month}&scope=ytd`),
-    serverApi<TeacherSubmission[]>('/teacher/submissions'),
-    serverApi<Periods>(`/companies/${companyId}/periods`),
+  const [[sub, entries, st, list, periods], [view, accounts]] = await Promise.all([
+    rest,
+    company.assignment
+      ? Promise.all([serverApi<AssignmentView>(`/companies/${companyId}/assignment`), serverApi<Account[]>(`/companies/${companyId}/accounts`)])
+      : ([null, []] as const),
   ]);
-  const [view, accounts] = company.assignment
-    ? await Promise.all([serverApi<AssignmentView>(`/companies/${companyId}/assignment`), serverApi<Account[]>(`/companies/${companyId}/accounts`)])
-    : [null, []];
   const me = list.find((s) => s.companyId === companyId);
   const cell = 'border border-rule px-2.5 py-2';
   return (

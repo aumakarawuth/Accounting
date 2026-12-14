@@ -5,7 +5,9 @@ import { HttpError } from './errors.js';
 // ทุกคำขอผ่าน pooler แบบ transaction pooling: ตั้งค่าตัวตนด้วย set_config(..., true)
 // ซึ่งหมดอายุพร้อมทรานแซกชัน จึงไม่รั่วข้ามคำขอบน connection เดียวกัน
 export function createPool(connectionString: string, max = 10, log: (msg: string) => void = (m) => console.error(m)) {
-  const pool = new pg.Pool({ ...pgConfig(connectionString), max });
+  // ค่าเริ่มต้นของ pg ปิดการเชื่อมต่อที่ว่างเกิน 10 วินาที: ผู้ใช้อ่านหน้าจอนานกว่านั้นแทบทุกครั้ง
+  // การกดหน้าถัดไปจึงต้องต่อฐานข้อมูลใหม่ (TLS + ยืนยันตัวตนกับ pooler) ทุกครั้ง · เก็บไว้ 5 นาทีแทน
+  const pool = new pg.Pool({ ...pgConfig(connectionString), max, idleTimeoutMillis: 300_000, keepAlive: true });
   // การเชื่อมต่อที่ว่างอยู่ถูกตัด (DB รีสตาร์ต, pooler ปิด idle): pool ทิ้งตัวที่เสียเอง ถ้าไม่มีตัวรับนี้ Node ล่มทั้งโปรเซส
   pool.on('error', (err) => log(`db pool: ${err.message}`));
   return pool;

@@ -4,3 +4,5 @@ packages:
 overrides:
   # light-my-request 6.8 ใช้ cookie 2 (ESM ล้วน) ซึ่ง require บน Vercel ไม่ได้
   light-my-request: 6.6.0
+  # ws < 8.23.0: DoS จาก pong อัตโนมัติไม่จำกัด (มากับ @fastify/websocket)
+  ws: ^8.23.0
