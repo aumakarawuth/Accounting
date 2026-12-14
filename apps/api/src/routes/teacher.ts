@@ -7,7 +7,7 @@ import { requireUser } from '../guard.js';
 import { hashPassword, temporaryPassword } from '../passwords.js';
 import { HttpError } from '../errors.js';
 import type { RateLimiter } from '../ratelimit.js';
-import { ClassroomParams, ImportStudents, JoinClassroom, JoinCodeChars, OpenCompanies, ResetPassword, SetJoinCode, StudentParams } from '../schemas-auth.js';
+import { ClassroomParams, DeleteClassroomCompany, ImportStudents, JoinClassroom, JoinCodeChars, OpenCompanies, RenameClassroomCompany, ResetPassword, SetJoinCode, StudentParams } from '../schemas-auth.js';
 import { entityJson } from '../schemas.js';
 
 // ครู: ห้องเรียน, รีเซ็ตรหัส, เตะอุปกรณ์, การแจ้งเตือนบัญชีถูกล็อก (สิทธิ์ตรวจใน DB อีกชั้น)
@@ -21,7 +21,10 @@ export function teacherRoutes(app: FastifyInstance, deps: { pool: pg.Pool; auth:
         `select r.id, r.name, r.join_code as "joinCode",
                 coalesce(json_agg(json_build_object('id', u.id, 'studentCode', u.student_code, 'name', u.display_name,
                          'companies', (select count(*) from acc.companies c where c.owner_id = u.id and c.classroom_id = r.id))
-                         order by u.student_code) filter (where u.id is not null), '[]') as students
+                         order by u.student_code) filter (where u.id is not null), '[]') as students,
+                (select coalesce(json_agg(json_build_object('name', x.name, 'mode', x.mode, 'entityType', x.entity_type,
+                         'students', x.students, 'withWork', x.with_work)), '[]')
+                   from acc.classroom_companies(r.id) x) as companies
            from acc.classrooms r
            left join acc.enrollments e on e.classroom_id = r.id
            left join acc.users u on u.id = e.user_id
@@ -117,10 +120,36 @@ export function teacherRoutes(app: FastifyInstance, deps: { pool: pg.Pool; auth:
 
   app.post('/classrooms/:classroomId/companies', async (req) => {
     const { classroomId } = ClassroomParams.parse(req.params);
-    const { name, mode, entity } = OpenCompanies.parse(req.body);
+    const { name, names, oneEach, mode, entity } = OpenCompanies.parse(req.body);
     const user = await requireUser(auth, req, ['teacher', 'admin']);
     return withUser(pool, user, async (c) =>
-      (await c.query('select created, existing from acc.open_classroom_companies($1, $2, $3, $4::jsonb)', [classroomId, name, mode, JSON.stringify(entityJson(entity))])).rows[0]);
+      (await c.query('select created, existing from acc.open_classroom_companies($1, $2::text[], $3, $4::jsonb, $5)',
+        [classroomId, names ?? [name!], mode, JSON.stringify(entityJson(entity)), oneEach])).rows[0]);
+  });
+
+  // บริษัทที่เปิดให้ห้อง สรุปตามชื่อ: จำนวนนักเรียน และกี่คนลงรายการแล้ว
+  app.get('/classrooms/:classroomId/companies', async (req) => {
+    const { classroomId } = ClassroomParams.parse(req.params);
+    const user = await requireUser(auth, req, ['teacher', 'admin']);
+    return withUser(pool, user, async (c) => (await c.query(
+      `select name, mode, entity_type as "entityType", students, with_work as "withWork" from acc.classroom_companies($1)`, [classroomId])).rows);
+  });
+
+  app.post('/classrooms/:classroomId/companies/rename', async (req) => {
+    const { classroomId } = ClassroomParams.parse(req.params);
+    const { from, to } = RenameClassroomCompany.parse(req.body);
+    const user = await requireUser(auth, req, ['teacher', 'admin']);
+    return withUser(pool, user, async (c) =>
+      ({ renamed: (await c.query('select acc.rename_classroom_companies($1, $2, $3) n', [classroomId, from, to])).rows[0].n as number }));
+  });
+
+  // ลบเฉพาะสำเนาที่ยังไม่มีงาน คนที่ลงรายการแล้วเก็บไว้ (kept)
+  app.post('/classrooms/:classroomId/companies/delete', async (req) => {
+    const { classroomId } = ClassroomParams.parse(req.params);
+    const { name } = DeleteClassroomCompany.parse(req.body);
+    const user = await requireUser(auth, req, ['teacher', 'admin']);
+    return withUser(pool, user, async (c) =>
+      (await c.query('select deleted, kept from acc.delete_classroom_companies($1, $2)', [classroomId, name])).rows[0]);
   });
 
   // งานที่ส่ง: ทุกห้องที่สอน เรียงงานที่รอตรวจก่อน

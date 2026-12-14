@@ -32,7 +32,12 @@ export type WorkStatus = 'draft' | 'submitted' | 'reviewing' | 'returned' | 'pas
 export type Company = { id: string; name: string; version: number; can_write: boolean; mode: 'practice' | 'submit'; status: WorkStatus | null; locked: boolean; assignment: CompanyAssignment | null };
 export type Account = { code: string; name: string; type: string; normal_side: 'debit' | 'credit' };
 export type EntryRow = { id: string; doc_no: string; date: string; description: string; total: string; reverses_doc_no: string | null; comments: number };
-export type Classroom = { id: string; name: string; joinCode: string | null; students: { id: string; studentCode: string; name: string; companies: number }[] };
+export type RoomCompany = { name: string; mode: 'practice' | 'submit'; entityType: string; students: number; withWork: number };
+export type Classroom = {
+  id: string; name: string; joinCode: string | null;
+  students: { id: string; studentCode: string; name: string; companies: number }[];
+  companies: RoomCompany[];
+};
 export type Alert = { id: number; kind: 'locked'; at: string; studentCode: string; name: string };
 export type Staff = { id: string; email: string; name: string; role: 'teacher' | 'admin' | 'ta'; active: boolean; classrooms: number };
 export type AdminClassroom = { id: string; name: string; teacherId: string; teacherName: string; students: number };

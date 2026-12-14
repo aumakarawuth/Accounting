@@ -36,13 +36,14 @@ test('รหัสห้อง: ครูสร้างรหัสและฉ
   await checkScreen(teacher, info, 'teacher-join-code');
 
   // ปุ่มรีเซ็ต/ออกจากระบบ/ลบ ของแต่ละคนซ่อนไว้ใต้ "จัดการ" · เปิดแล้วปิด ไม่กดปุ่มที่เปลี่ยนข้อมูล
-  const manage = room.getByRole('button', { name: /^จัดการ / }).first();
-  await expect(room.getByRole('button', { name: 'รีเซ็ตรหัสผ่าน' })).toHaveCount(0);
+  const students = room.getByRole('list', { name: 'รายชื่อนักเรียน' });
+  const manage = students.getByRole('button', { name: /^จัดการ / }).first();
+  await expect(students.getByRole('button', { name: 'รีเซ็ตรหัสผ่าน' })).toHaveCount(0);
   await manage.click();
   await expect(manage).toHaveAttribute('aria-expanded', 'true');
-  await expect(room.getByRole('button', { name: 'รีเซ็ตรหัสผ่าน' })).toBeVisible();
+  await expect(students.getByRole('button', { name: 'รีเซ็ตรหัสผ่าน' })).toBeVisible();
   await manage.click();
-  await expect(room.getByRole('button', { name: 'รีเซ็ตรหัสผ่าน' })).toHaveCount(0);
+  await expect(students.getByRole('button', { name: 'รีเซ็ตรหัสผ่าน' })).toHaveCount(0);
 
   await room.getByRole('link', { name: 'แสดง QR ขึ้นจอ' }).click();
   await expect(teacher.getByRole('heading', { name: `เข้าห้อง ${ROOM}` })).toBeVisible();

@@ -6,6 +6,7 @@ import { postJson, type ApiError, type Classroom } from '@/lib/api';
 import { th } from '@/i18n/th';
 import { nextSlipKey, PasswordSlips, type Slip } from './PasswordSlips';
 import { OpenCompanies } from './OpenCompanies';
+import { ClassroomCompanies } from './ClassroomCompanies';
 import { JoinCodePanel } from './JoinCodePanel';
 import { StudentImport } from './StudentImport';
 
@@ -73,10 +74,11 @@ export function TeacherClassrooms({ rooms }: { rooms: Classroom[] }) {
               <StudentImport classroomId={room.id} roomName={room.name} existingCodes={room.students.map((s) => s.studentCode)} onIssued={addSlips} />
             )}
             {room.students.length > 0 && <OpenCompanies classroomId={room.id} />}
+            <ClassroomCompanies classroomId={room.id} companies={room.companies} />
             {room.students.length === 0 ? (
               <p className="text-ink2">{th.teacher.noStudents}</p>
             ) : (
-              <ul className="border-t border-rule-strong bg-paper">
+              <ul aria-label={th.teacher.studentList} className="border-t border-rule-strong bg-paper">
                 {room.students.map((s) => {
                   const st = state[s.id] ?? {};
                   // ปุ่มรีเซ็ต ออกจากระบบ ลบ ซ่อนไว้ใต้ "จัดการ" (ห้อง 40 คนเคยมี 120 ปุ่ม) · เปิดค้างระหว่างรอยืนยัน

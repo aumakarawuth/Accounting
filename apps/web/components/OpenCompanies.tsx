@@ -6,12 +6,15 @@ import { postJson, type ApiError } from '@/lib/api';
 import { th } from '@/i18n/th';
 import { defaultEntity, entityBody, entityError, EntityFields } from './EntityFields';
 
-// เปิดบริษัทจำลองให้นักเรียนทุกคนในห้อง (กดซ้ำได้ คนที่มีบริษัทชื่อนี้แล้วไม่ถูกสร้างซ้ำ)
+// เปิดบริษัทจำลองให้ห้อง บรรทัดละ 1 ชื่อ: ทุกคนได้ทุกชื่อ หรือคนละ 1 ชื่อแบบสุ่มกระจายเท่ากัน
+// กดซ้ำได้ คนที่มีบริษัทแล้วไม่ถูกสร้างซ้ำ (คนเข้าห้องทีหลังได้บริษัทตอนกดครั้งถัดไป)
 export function OpenCompanies({ classroomId }: { classroomId: string }) {
   const router = useRouter();
   const id = useId();
   const [name, setName] = useState<string>(th.teacher.companyNameDefault);
   const [mode, setMode] = useState<'practice' | 'submit'>('submit');
+  const [oneEach, setOneEach] = useState(false);
+  const names = name.split('\n').map((n) => n.trim()).filter(Boolean);
   const [entity, setEntity] = useState(defaultEntity);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -25,7 +28,8 @@ export function OpenCompanies({ classroomId }: { classroomId: string }) {
         setBusy(true);
         setMsg(null);
         try {
-          const r = await postJson<{ created: number; existing: number }>(`/classrooms/${classroomId}/companies`, { name, mode, entity: entityBody(entity) });
+          const r = await postJson<{ created: number; existing: number }>(`/classrooms/${classroomId}/companies`,
+            { names, oneEach: names.length > 1 && oneEach, mode, entity: entityBody(entity) });
           setMsg({ ok: true, text: th.teacher.opened(r.created, r.existing) });
           router.refresh();
         } catch (err) {
@@ -37,8 +41,17 @@ export function OpenCompanies({ classroomId }: { classroomId: string }) {
     >
       <label htmlFor={id} className="flex min-w-0 flex-1 flex-col gap-1 text-sm max-sm:basis-full">
         {th.teacher.openCompaniesName}
-        <input id={id} required maxLength={120} className="h-11 rounded-doc border border-rule-input bg-paper px-3 text-base" value={name} onChange={(e) => setName(e.target.value)} />
+        <textarea id={id} required rows={Math.min(6, Math.max(1, names.length + (name.endsWith('\n') ? 1 : 0)))}
+          className="min-h-11 rounded-doc border border-rule-input bg-paper px-3 py-2 text-base" value={name} onChange={(e) => setName(e.target.value)} />
       </label>
+      {names.length > 1 && (
+        <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm max-sm:basis-full">{th.teacher.distribute}
+          <select value={oneEach ? 'one' : 'all'} onChange={(e) => setOneEach(e.target.value === 'one')} className="h-11 w-full min-w-0 rounded-doc border border-rule-input bg-paper px-2 text-base">
+            <option value="all">{th.teacher.distributeAll}</option>
+            <option value="one">{th.teacher.distributeOne}</option>
+          </select>
+        </label>
+      )}
       <label className="flex flex-col gap-1 text-sm max-sm:basis-full">{th.submission.mode}
         <select value={mode} onChange={(e) => setMode(e.target.value as 'practice' | 'submit')} className="h-11 rounded-doc border border-rule-input bg-paper px-2 text-base">
           <option value="submit">{th.submission.modeSubmit}</option>
