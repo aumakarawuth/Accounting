@@ -56,17 +56,19 @@ test('ลูกค้า/ผู้ขาย: จด VAT ต้องมีเล
   await page.getByRole('button', { name: 'บันทึก' }).click();
 
   const list = page.getByRole('list', { name: 'ลูกค้า / ผู้ขาย' });
-  const vendor = list.getByRole('listitem').filter({ hasText: `V-${t}` });
+  // รหัสต้องตรงทั้งคำ: เทสต์ซื้อสร้าง PV-/NV- ในบริษัทเดียวกัน ซึ่งมี "V-<tag>" อยู่ข้างใน
+  const row = (code: string) => list.getByRole('listitem').filter({ hasText: new RegExp(`^${code} `) });
+  const vendor = row(`V-${t}`);
   await expect(vendor).toContainText('หัก ณ ที่จ่าย 3%');
   await page.getByRole('button', { name: 'ผู้ขาย', exact: true }).click();
-  await expect(list.getByRole('listitem').filter({ hasText: `C-${t}` })).toHaveCount(0);
+  await expect(row(`C-${t}`)).toHaveCount(0);
   await expect(vendor).toBeVisible();
 
   // แก้ชื่อ: ฟอร์มแก้เปิดในแถว ส่งเฉพาะช่องที่เปลี่ยน
   await vendor.getByRole('button', { name: 'แก้ไข' }).click();
   await page.getByLabel('ชื่อ', { exact: true }).fill('ร้านออกแบบ ดีไซน์');
   await page.getByRole('button', { name: 'บันทึก' }).click();
-  await expect(list.getByRole('listitem').filter({ hasText: `V-${t}` })).toContainText('ร้านออกแบบ ดีไซน์');
+  await expect(row(`V-${t}`)).toContainText('ร้านออกแบบ ดีไซน์');
   await checkScreen(page, info, 'parties');
   expect(errors).toEqual([]);
 });
