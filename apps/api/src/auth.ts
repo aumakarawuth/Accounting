@@ -10,6 +10,8 @@ export type AuthUser = {
   studentCode: string | null;
   clientInfo: string;
   tokenHash?: string;
+  /** ผู้ดูแลที่กำลังเข้าดูในฐานะครูคนนี้ (เซสชันเป็นของผู้ดูแล) */
+  impersonator?: { id: string; name: string };
 };
 
 // adapter เดียวที่ API รู้จัก: session (ใช้จริง) / dev (เครื่องนักพัฒนา) / Better Auth/Keycloak ภายหลัง
@@ -33,12 +35,15 @@ export function sessionAuth(pool: pg.Pool, cookieName: string): AuthAdapter {
       const token = req.cookies?.[cookieName];
       if (!token || token.length > 100) return null;
       const th = tokenHash(token);
-      const r = await pool.query('select * from app.session_get($1)', [th]);
+      const r = await pool.query('select * from app.session_get_v2($1)', [th]);
       const u = r.rows[0];
       if (!u) return null;
+      const impersonator = u.impersonator_id ? { id: u.impersonator_id as string, name: u.impersonator_name as string } : undefined;
       return {
         id: u.user_id, role: u.role, mustChange: u.must_change, displayName: u.display_name,
-        studentCode: u.student_code, clientInfo: clientInfo(req), tokenHash: th,
+        studentCode: u.student_code, tokenHash: th, impersonator,
+        // ประวัติการแก้ไขระหว่างทำแทน: ระบุผู้ดูแลตัวจริงไว้หน้า IP/อุปกรณ์
+        clientInfo: impersonator ? `แทนโดย ${impersonator.name} / ${clientInfo(req)}`.slice(0, 300) : clientInfo(req),
       };
     },
   };

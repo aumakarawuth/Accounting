@@ -20,6 +20,18 @@ export function AdminStaff({ staff, onIssued }: { staff: Staff[]; onIssued: (s: 
   const slip = (s: { email: string; name: string }, temp: string): Slip =>
     ({ key: nextSlipKey(), idLabel: th.admin.email, id: s.email, name: s.name, temp, staff: true });
 
+  // เข้าดูในฐานะครู: โหลดหน้าใหม่ทั้งหน้า ให้ทุกส่วนอ่านตัวตนใหม่จากเซสชัน
+  async function actAs(s: Staff) {
+    set(s.id, { ...rows[s.id], busy: true });
+    try {
+      await postJson('/admin/act-as', { userId: s.id });
+      window.location.assign('/teacher');
+    } catch (e) {
+      set(s.id, { ...rows[s.id], busy: false });
+      setMsg({ ok: false, text: (e as ApiError).message });
+    }
+  }
+
   async function act(s: Staff, kind: 'reset' | 'deactivate' | 'activate' | 'delete') {
     if (rows[s.id]?.busy) return;
     if (kind !== 'activate' && rows[s.id]?.confirm !== kind) return set(s.id, { confirm: kind });
@@ -101,6 +113,11 @@ export function AdminStaff({ staff, onIssued }: { staff: Staff[]; onIssued: (s: 
                   <td className={cell}>{s.active ? th.admin.active : th.admin.inactive}</td>
                   <td className={cell}>
                     <div className="flex flex-wrap gap-2">
+                      {s.role === 'teacher' && s.active && (
+                        <button type="button" disabled={st.busy} className={`${btn} bg-ink text-paper disabled:bg-disabled disabled:text-ink2`} onClick={() => actAs(s)}>
+                          {th.admin.actAs}
+                        </button>
+                      )}
                       {st.confirm === 'reset' && (
                         <input aria-label={th.admin.newPassword} placeholder={th.admin.newPasswordHint} className="h-11 w-48 rounded-doc border border-rule-input bg-paper px-3 text-sm"
                           value={st.pw ?? ''} onChange={(e) => set(s.id, { ...st, pw: e.target.value })} />
