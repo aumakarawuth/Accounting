@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 
 // CSP แบบ nonce (apps/web/proxy.ts, docs/owasp-top10.md): สคริปต์ของ Next ทำงาน · สคริปต์ inline ที่ไม่มี nonce (เช่น onerror ใน HTML ที่ถูกแทรก) ถูกบล็อก
 test('CSP: nonce ใหม่ทุกคำขอ สคริปต์ของหน้าใช้ nonce ตรงกัน HTML ที่ถูกแทรกรันสคริปต์ไม่ได้', async ({ page, request }) => {

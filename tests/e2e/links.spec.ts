@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './fixtures';
 import { checkScreen, env, login, studentHome, watchErrors } from './helpers';
 
 // ลิงก์ทุกอันในเมนูต้องเปิดได้จริง (ไม่มี 404/500 ไม่มี error ในหน้า): นักเรียน (แถบข้าง แถบล่าง เมนูทั้งหมด) และครู

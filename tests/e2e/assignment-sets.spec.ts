@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { test, expect, type TestInfo } from '@playwright/test';
+import { test, expect, type TestInfo } from './fixtures';
 import { checkScreen, env, login, watchErrors } from './helpers';
 
 // งานเดียวหลายชุดโจทย์ (docs/assumptions.md ข้อ 52): ครูเลือกชุดเพิ่มบนหน้ามอบหมาย → เวียนตามรหัสนักเรียน

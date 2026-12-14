@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './fixtures';
 import { checkScreen, studentHome, watchErrors } from './helpers';
 
 // ต้นทุนถัวเฉลี่ยตามลำดับวันที่ (docs/accounting-audit.md, migration 20261110000104) ทั้ง 3 จอ:

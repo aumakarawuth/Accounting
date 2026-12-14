@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './fixtures';
 import { checkScreen, env, isPhone, login, studentHome, watchErrors } from './helpers';
 
 // ร่างใน IndexedDB, ออฟไลน์, PWA (PLAN.md ข้อ 8: ร่างเก็บในเครื่อง แต่การลงบัญชีต้องออนไลน์เสมอ)

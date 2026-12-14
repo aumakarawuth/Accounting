@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { checkScreen, isPhone, studentHome, watchErrors } from './helpers';
 
 test('สมุดรายวัน: ไม่ดุลกดผ่านรายการไม่ได้ ดุลแล้วได้เลขที่ JV', async ({ page }, info) => {

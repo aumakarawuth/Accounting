@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { checkScreen, env, login, watchErrors } from './helpers';
 
 // ไฟล์ตัวอย่างสำหรับนำเข้ารายชื่อ: ดาวน์โหลดได้จากหน้านำเข้า และเลือกไฟล์นั้นแล้วอ่านได้ครบ (ไม่กดนำเข้าจริง ไม่เปลี่ยนข้อมูลตัวอย่าง)

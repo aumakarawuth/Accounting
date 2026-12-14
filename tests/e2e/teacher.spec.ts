@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { checkScreen, env, login, studentHome, watchErrors } from './helpers';
 
 test('ดูสด: ครูเห็นร่างที่นักเรียนพิมพ์ และนักเรียนเห็นป้ายครูกำลังดูอยู่', async ({ browser }, info) => {

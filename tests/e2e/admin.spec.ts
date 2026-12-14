@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { checkScreen, env, login, studentHome, watchErrors } from './helpers';
 
 // ผู้ดูแลระบบ: หน้า /admin (ครู ห้อง ตั้งค่าโรงเรียน) และ audit log · ปิดกระดาษทำการ 6 ช่อง → นักเรียนเห็นเฉพาะ 8/10 → เปิดคืน

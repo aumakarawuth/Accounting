@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { checkScreen, freshStudentHome, watchErrors } from './helpers';
 
 // ค่าเผื่อหนี้สงสัยจะสูญ · ตัดหนี้สูญ · ได้รับคืน (docs/phase6-spec.md ข้อ 4) ทุกจอ

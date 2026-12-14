@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { checkScreen, freshStudentHome, watchErrors } from './helpers';
 
 // แม่แบบรายการ / รายการประจำเดือน (docs/phase7-spec.md ข้อ 5) ทุกจอ:

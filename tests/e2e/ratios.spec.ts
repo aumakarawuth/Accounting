@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { checkScreen, freshStudentHome, watchErrors } from './helpers';
 
 // อัตราส่วนทางการเงิน (docs/phase7-spec.md ข้อ 4) ทุกจอ: เดือนเดียว ยอดถัวเฉลี่ยจากสิ้นเดือนก่อน

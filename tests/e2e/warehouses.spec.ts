@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { checkScreen, freshStudentHome, isPhone, watchErrors } from './helpers';
 
 // หลายคลัง (docs/phase5-spec.md ข้อ 8): เพิ่มคลัง → ซื้อเข้าคลังที่เลือก → โอนย้าย → ยอดแยกคลัง

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { checkScreen, freshStudentHome, watchErrors } from './helpers';
 
 // งบกระแสเงินสด (docs/phase6-spec.md ข้อ 2) ทุกจอ: ลงทุน 100,000 · ขายเชื่อ 30,000 รับ 20,000 · ซื้ออุปกรณ์ 24,000
