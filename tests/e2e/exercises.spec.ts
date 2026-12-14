@@ -257,3 +257,27 @@ test('ส่งงาน: ครูเริ่มตรวจแล้วให
     await sctx.close();
   }
 });
+
+test('นำเข้าโจทย์จากไฟล์ CSV: เติมลงตัวแก้ แจ้งแถวที่อ่านไม่ได้ แล้วบันทึกเป็นชุดโจทย์', async ({ page }, info) => {
+  test.setTimeout(120_000);
+  const t = tag(info);
+  const errors = watchErrors(page);
+  await login(page, 'staff', env.teacherEmail, env.teacherPassword);
+  await page.waitForURL('**/teacher');
+  await page.goto('/teacher/exercises/new');
+  await page.getByLabel('ชื่อชุดโจทย์').fill(`นำเข้า ${t}`);
+  const csv = '﻿ข้อ,วันที่,รายการค้า,คะแนน,รหัสบัญชี,เดบิต,เครดิต\r\n'
+    + '1,01/10/2569,นำเงินสดมาลงทุน,2,1110,"50,000",\r\n,,,,3110,,"50,000"\r\n'
+    + '2,05/10/2026,ซื้อสินค้าเป็นเงินสด,1,5110,1200,\r\n,,,,1110,,1200\r\n,,,,1110,abc,\r\n';
+  await page.locator('input[type=file]').setInputFiles({ name: 'โจทย์.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+  await expect(page.getByText(/นำเข้า 2 ข้อ .*ข้ามแถว 6/)).toBeVisible();
+  const second = page.getByRole('listitem', { name: 'ข้อ 2', exact: true });
+  await expect(second.getByLabel('วันที่')).toHaveValue('05/10/2569');
+  await expect(second.getByLabel('รายการค้า')).toHaveValue('ซื้อสินค้าเป็นเงินสด');
+  await expect(page.getByRole('listitem', { name: 'ข้อ 1', exact: true }).getByLabel('ข้อ 1 เดบิต 1')).toHaveValue('50000');
+  await checkScreen(page, info, 'teacher-exercise-import');
+  await page.getByRole('button', { name: 'บันทึกชุดโจทย์' }).click();
+  await page.waitForURL(/\/teacher\/exercises\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole('listitem', { name: 'ข้อ 2', exact: true }).getByLabel('รายการค้า')).toHaveValue('ซื้อสินค้าเป็นเงินสด');
+  expect(errors).toEqual([]);
+});

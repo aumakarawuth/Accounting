@@ -8,6 +8,9 @@ import { api, postJson, type Account, type ApiError, type ExerciseSetDetail } fr
 import { isoToThai, thaiToIso, maskDate } from '@/lib/date';
 import { formatMoney, fromCents, toCents } from '@/lib/money';
 import { th } from '@/i18n/th';
+import { decodeCsv, parseCsv } from '@/lib/csv';
+import { tableToItems, templateCsv } from '@/lib/exercise-import';
+import { readXlsx } from '@/lib/xlsx-read';
 import { entityAccounts, entityBody, entityError, entityFromJson, EntityFields } from '@/components/EntityFields';
 
 type Line = { key: number; code: string; debit: string; credit: string };
@@ -60,6 +63,35 @@ export function ExerciseEditor({ set, accounts }: { set: ExerciseSetDetail | nul
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const issues = useMemo(() => problems(items, chart), [items, chart]);
 
+  // นำเข้าไฟล์: เติมลงตัวแก้ (ยังไม่บันทึก) ให้ครูเห็นข้อผิดและแก้ก่อนกดบันทึกตามปกติ
+  async function importFile(file: File) {
+    setMsg(null);
+    let table: string[][];
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const isZip = bytes[0] === 0x50 && bytes[1] === 0x4b;
+      table = isZip ? await readXlsx(bytes) : parseCsv(decodeCsv(bytes)).map((r) => r.cells);
+    } catch {
+      setMsg({ ok: false, text: t.importUnreadable });
+      return;
+    }
+    const { items: got, problems: bad } = tableToItems(table);
+    if (!got.length) { setMsg({ ok: false, text: t.importNothing }); return; }
+    const pristine = items.every((it) => !it.narrative.trim() && it.lines.every((l) => !l.code && !l.debit && !l.credit));
+    if ((pristine ? 0 : items.length) + got.length > 200) { setMsg({ ok: false, text: t.importTooMany }); return; }
+    const fresh = got.map((g) => ({ key: ++seq, date: g.date, narrative: g.narrative, points: g.points, lines: g.lines.map((l) => line(l)) }));
+    setItems((xs) => (pristine ? fresh : [...xs, ...fresh]));
+    const skipped = bad.length ? ` · ${t.importSkipped(bad.slice(0, 8).map((p) => p.row).join(', ') + (bad.length > 8 ? '…' : ''))}` : '';
+    setMsg({ ok: bad.length === 0, text: t.imported(got.length, pristine) + skipped });
+  }
+
+  function downloadTemplate() {
+    const url = URL.createObjectURL(new Blob([templateCsv()], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = 'แม่แบบโจทย์.csv'; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   const setItem = (key: number, patch: Partial<Item>) => setItems((xs) => xs.map((x) => (x.key === key ? { ...x, ...patch } : x)));
   const setLine = (ik: number, lk: number, patch: Partial<Line>) =>
     setItems((xs) => xs.map((x) => (x.key === ik ? { ...x, lines: x.lines.map((l) => (l.key === lk ? { ...l, ...patch } : l)) } : x)));
@@ -109,6 +141,19 @@ export function ExerciseEditor({ set, accounts }: { set: ExerciseSetDetail | nul
         <div className="sm:col-span-2"><EntityFields value={entity} onChange={setEntity} /></div>
         <p className="text-[13px] text-ink2 sm:col-span-2">{t.accountsHint}{set && set.assignments.length > 0 ? ` · ${t.editAfterAssign}` : ''}</p>
       </div>
+
+      <section aria-label={t.importTitle} className="flex flex-col gap-2 border border-rule-strong bg-paper p-4">
+        <h2 className="font-semibold">{t.importTitle}</h2>
+        <p className="text-[13px] text-ink2">{t.importHint}</p>
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="inline-flex min-h-11 cursor-pointer items-center rounded-doc border border-ink px-3 text-sm">
+            {t.importFile}
+            <input type="file" className="sr-only" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+              onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void importFile(f); }} />
+          </label>
+          <button type="button" className="min-h-11 text-sm underline" onClick={downloadTemplate}>{t.template}</button>
+        </div>
+      </section>
 
       <ol className="flex flex-col gap-4">
         {items.map((it, i) => {
