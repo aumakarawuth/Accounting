@@ -47,6 +47,8 @@ export function buildApp(opts: {
   websocket?: (app: FastifyInstance, ctx: { pool: pg.Pool; auth: AuthAdapter; cfg: AuthConfig; bus: RealtimeBus; onStream?: StreamCounter }) => Promise<void>;
   // ตัวชี้วัด Prometheus (self-host: server.ts ส่ง createMetrics จาก metrics.ts) Vercel ไม่ส่ง
   metrics?: { register(app: FastifyInstance): void; stream: StreamCounter };
+  // ข้อผิดพลาดฝั่งเซิร์ฟเวอร์ (5xx) เมื่อไม่ได้เปิด logger ของ Fastify (Vercel): ให้ค้นรหัสอ้างอิงที่ผู้ใช้แจ้งมาเจอใน log
+  onServerError?: (info: { status: number; ref?: string; code?: string; message: string; method: string; path: string }) => void;
 }) {
   const app = Fastify({ logger: opts.logger ?? false, bodyLimit: 256 * 1024, trustProxy: opts.trustProxy ?? 'loopback' });
   const limiter = opts.limiter ?? memoryLimiter();
@@ -85,8 +87,16 @@ export function buildApp(opts: {
 
   app.setErrorHandler((err, req, reply) => {
     const { status, body } = toHttp(err);
-    if (status >= 500) req.log.error({ err, ref: body.ref }, 'unhandled');
-    if (status === 429 && typeof body.retryAfter === 'number') reply.header('retry-after', String(body.retryAfter));
+    if (status >= 500) {
+      const e = err as { code?: unknown; message?: unknown };
+      opts.onServerError?.({
+        status, ref: body.ref, code: typeof e?.code === 'string' ? e.code : undefined, message: String(e?.message ?? err),
+        method: req.method, path: req.url.split('?')[0] ?? '',
+      });
+      if (status === 503) req.log.warn({ err, ref: body.ref }, 'db busy');
+      else req.log.error({ err, ref: body.ref }, 'unhandled');
+    }
+    if ((status === 429 || status === 503) && typeof body.retryAfter === 'number') reply.header('retry-after', String(body.retryAfter));
     reply.code(status).send(body);
   });
 

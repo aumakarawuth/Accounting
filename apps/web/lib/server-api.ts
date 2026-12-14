@@ -17,7 +17,8 @@ const call = cache(async function call(path: string): Promise<{ status: number; 
     const r = await inject(path, cookie);
     return { status: r.status, body: r.body as Record<string, unknown> };
   }
-  const res = await fetch(`${base}${path}`, { cache: 'no-store', headers: { cookie } });
+  // API ค้าง (ฐานข้อมูลล่ม) ไม่ให้หน้าเว็บรอไม่มีกำหนด: เกินเวลาแสดงหน้า "ระบบตอบไม่ทัน" ให้กดลองใหม่
+  const res = await fetch(`${base}${path}`, { cache: 'no-store', headers: { cookie }, signal: AbortSignal.timeout(35_000) });
   return { status: res.status, body: await res.json().catch(() => ({ code: 'server', message: 'server' })) };
 });
 

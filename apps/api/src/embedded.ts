@@ -24,11 +24,18 @@ function get(): Promise<FastifyInstance> {
     const url = process.env.DATABASE_URL;
     if (!url) throw new Error('ต้องตั้ง DATABASE_URL (บทบาท app_rw ผ่าน pooler)');
     const cfg = authConfigFromEnv();
-    const pool = createPool(url, Number(process.env.PG_POOL_MAX ?? 3));
+    const max = Number(process.env.PG_POOL_MAX ?? 3);
+    const pool = createPool(url, max);
+    // instance ใหม่: เปิดการเชื่อมต่อฐานข้อมูลไว้ระหว่างที่ Fastify กำลังเริ่ม (ต่อ TLS + ยืนยันตัวตนกับ pooler ขนานกันไป)
+    // คำขอแรกที่มักเรียกหลาย API พร้อมกันจึงไม่ต้องรอต่อใหม่ทีละตัว · ต่อไม่ได้ก็ไม่เป็นไร คำขอจริงจะต่อเองและได้ 503 ถ้าล่ม
+    const warm = Math.min(max, Number(process.env.PG_WARM_CONNECTIONS ?? 2));
+    for (let i = 0; i < warm; i++) pool.connect().then((c) => c.release(), () => {});
     const bus = pgListenBus(process.env.REALTIME_DATABASE_URL ?? url, (m) => console.error(m));
     // function บน Vercel (Hobby) ถูกตัดที่ 300 วินาที: ปิดสตรีมดูสดเองที่ 280 วินาทีแล้วให้เบราว์เซอร์ต่อใหม่
     const streamMaxMs = Number(process.env.REALTIME_MAX_SECONDS ?? 280) * 1000;
-    const a = buildApp({ pool, auth: sessionAuth(pool, cfg.cookieName), cfg, bus, logger: false, trustProxy: true, streamMaxMs });
+    const onServerError = (info: { path: string }) =>
+      console.error(JSON.stringify({ t: 'error', ...info, path: info.path.replace(/[0-9a-f-]{36}/g, ':id') }));
+    const a = buildApp({ pool, auth: sessionAuth(pool, cfg.cookieName), cfg, bus, logger: false, trustProxy: true, streamMaxMs, onServerError });
     await a.ready();
     console.warn(JSON.stringify({ t: 'timing', kind: 'cold', ms: Date.now() - t0 }));
     return a;

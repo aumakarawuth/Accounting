@@ -40,7 +40,8 @@ export type Classroom = {
 };
 export type Alert = { id: number; kind: 'locked'; at: string; studentCode: string; name: string };
 export type Staff = { id: string; email: string; name: string; role: 'teacher' | 'admin' | 'ta'; active: boolean; classrooms: number };
-export type AdminClassroom = { id: string; name: string; teacherId: string; teacherName: string; students: number };
+export type AdminClassroom = { id: string; name: string; teacherId: string; teacherName: string; students: number; companies: number };
+export type PurgeResult = { companies: number; entries: number; studentsDeleted: number; studentsKept: number };
 export type AuditRow = {
   id: number; at: string; table: string; op: string; rowPk: string | null; client: string | null;
   userName: string | null; userCode: string | null; changed: string[] | null; detail: Record<string, unknown> | null;

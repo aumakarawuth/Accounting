@@ -5,7 +5,7 @@ import { withUser } from '../db.js';
 import { HttpError } from '../errors.js';
 import { requireUser } from '../guard.js';
 import { hashPassword, temporaryPassword } from '../passwords.js';
-import { AdminResetStudent, AssignTeacher, AuditQuery, ClassroomParams, CreateClassroom, CreateStaff, ResetPassword, SetActive, UserParams, WorksheetFormats } from '../schemas-auth.js';
+import { AdminResetStudent, AssignTeacher, AuditQuery, ClassroomParams, CreateClassroom, CreateStaff, PurgeClassroom, ResetPassword, SetActive, UserParams, WorksheetFormats } from '../schemas-auth.js';
 
 // ผู้ดูแลระบบ: ครู/ห้อง และ audit log ของโรงเรียนตัวเอง (DB ตรวจบทบาทและโรงเรียนซ้ำ)
 export function adminRoutes(app: FastifyInstance, deps: { pool: pg.Pool; auth: AuthAdapter }) {
@@ -90,8 +90,10 @@ export function adminRoutes(app: FastifyInstance, deps: { pool: pg.Pool; auth: A
   app.get('/admin/classrooms', async (req) =>
     withUser(pool, await admin(req), async (c) => (await c.query(
       `select r.id, r.name, r.teacher_id as "teacherId", t.display_name as "teacherName",
-              (select count(*)::int from acc.enrollments e where e.classroom_id = r.id) as students
+              (select count(*)::int from acc.enrollments e where e.classroom_id = r.id) as students,
+              coalesce(k.companies, 0) as companies
          from acc.classrooms r join acc.users t on t.id = r.teacher_id
+         left join acc.admin_classroom_company_counts() k on k.classroom_id = r.id
         order by r.name`)).rows));
 
   app.post('/admin/classrooms', async (req, reply) => {
@@ -106,6 +108,20 @@ export function adminRoutes(app: FastifyInstance, deps: { pool: pg.Pool; auth: A
     const { teacherId } = AssignTeacher.parse(req.body);
     await withUser(pool, await admin(req), (c) => c.query('select acc.admin_assign_teacher($1, $2)', [classroomId, teacherId]));
     return { ok: true };
+  });
+
+  // ลบทั้งห้องถาวร (จบปีการศึกษา/ห้องทดลอง): บริษัท รายการบัญชี งานที่มอบหมาย และบัญชีนักเรียนที่ไม่ได้อยู่ห้องอื่น
+  // ห้องใหญ่ลบหลายหมื่นแถว ให้เวลามากกว่าคำขอปกติ (30 วินาที)
+  app.post('/admin/classrooms/:classroomId/purge', async (req) => {
+    const { classroomId } = ClassroomParams.parse(req.params);
+    const { confirmName, deleteStudents } = PurgeClassroom.parse(req.body);
+    const row = await withUser(pool, await admin(req), async (c) => {
+      await c.query(`set local statement_timeout = '120s'`);
+      return (await c.query(
+        `select companies, entries, students_deleted as "studentsDeleted", students_kept as "studentsKept"
+           from acc.admin_purge_classroom($1, $2, $3)`, [classroomId, confirmName, deleteStudents])).rows[0];
+    });
+    return row as { companies: number; entries: number; studentsDeleted: number; studentsKept: number };
   });
 
   // audit log ทีละ 50 แถว ย้อนหลังด้วย ?before=<id>; บอกเฉพาะชื่อฟิลด์ที่เปลี่ยน ไม่ส่งค่าทั้งแถว
