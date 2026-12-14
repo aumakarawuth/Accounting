@@ -20,6 +20,8 @@ test('รหัสห้อง: ครูสร้างรหัสและฉ
   const room = teacher.locator('section').filter({ has: teacher.getByRole('heading', { name: new RegExp(ROOM.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) }) });
   const create = room.getByRole('button', { name: 'สร้างรหัสห้อง' });
   const codeText = room.getByText(/^[A-HJ-NP-Z2-9]{6}$/);
+  // URL เปลี่ยนตั้งแต่หน้ากำลังโหลด (loading.tsx): รอให้ห้องแสดงปุ่มสร้างหรือรหัสเดิมก่อนตัดสินใจ
+  await expect(create.or(codeText)).toBeVisible();
   if (await create.isVisible()) {
     await create.click();
   } else {
