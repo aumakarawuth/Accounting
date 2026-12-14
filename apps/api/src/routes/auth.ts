@@ -12,6 +12,21 @@ export function authRoutes(app: FastifyInstance, deps: { pool: pg.Pool; auth: Au
   const { pool, auth, cfg, limiter } = deps;
   const window = `${cfg.lockMinutes} minutes`;
 
+  // ล้างข้อมูลหมดอายุ (ประวัติล็อกอิน เซสชันเก่า คีย์กันส่งซ้ำ ฯลฯ ตามนโยบายความเป็นส่วนตัว) หลังล็อกอินสำเร็จ
+  // ฐานข้อมูลทำจริงไม่เกินชั่วโมงละครั้ง และ instance นี้ไม่ถามซ้ำภายในชั่วโมง (ไม่เพิ่มรอบไปกลับให้ล็อกอินส่วนใหญ่)
+  // ผิดพลาดก็ไม่ทำให้ล็อกอินไม่ผ่าน
+  let purgeAskedAt = 0;
+  async function purgeExpired() {
+    if (Date.now() - purgeAskedAt < 3_600_000) return;
+    purgeAskedAt = Date.now();
+    try {
+      const r = (await pool.query('select app.purge_expired() as r')).rows[0]?.r as Record<string, unknown> | undefined;
+      if (r && !('skipped' in r) && Object.values(r).some((n) => Number(n) > 0)) console.warn(JSON.stringify({ t: 'purge_expired', ...r }));
+    } catch (e) {
+      console.error(JSON.stringify({ t: 'purge_expired', error: (e as Error).message }));
+    }
+  }
+
   function setCookie(reply: FastifyReply, token: string) {
     reply.setCookie(cfg.cookieName, token, {
       path: '/', httpOnly: true, secure: cfg.cookieSecure, sameSite: 'lax', maxAge: cfg.maxAgeSeconds,
@@ -71,6 +86,7 @@ export function authRoutes(app: FastifyInstance, deps: { pool: pg.Pool; auth: Au
     // โหมดสอบ: 1 เซสชันต่อคน ล็อกอินเครื่องใหม่ระหว่างสอบ = เครื่องเก่าออก
     await pool.query('select app.exam_single_session($1, $2)', [found.user_id, tokenHash(token)]);
     setCookie(reply, token);
+    await purgeExpired();
     return { role: found.role, mustChange: found.must_change };
   });
 

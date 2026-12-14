@@ -29,6 +29,8 @@ export const CreateStaff = z.object({
 export const SetActive = z.object({ active: z.boolean() }).strict();
 export const CreateClassroom = z.object({ name: Name, teacherId: z.uuid() }).strict();
 export const AssignTeacher = z.object({ teacherId: z.uuid() }).strict();
+// ลบทั้งห้องถาวร: พิมพ์ชื่อห้องยืนยัน (DB ตรวจว่าตรงกับชื่อจริง)
+export const PurgeClassroom = z.object({ confirmName: z.string().max(200), deleteStudents: z.boolean().default(true) }).strict();
 export const AuditQuery = z.object({ before: z.coerce.number().int().positive().optional() });
 
 // PDPA: เก็บแค่รหัสนักเรียนและชื่อ (ไม่รับคอลัมน์อื่น)

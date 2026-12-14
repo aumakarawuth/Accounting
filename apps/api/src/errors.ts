@@ -38,6 +38,30 @@ const STATUS: Record<string, number> = {
   '23505': 409,
 };
 
+// ฐานข้อมูลไม่ว่างชั่วคราว (คนใช้พร้อมกันมาก, รอ connection เกินเวลา, คำสั่งช้าเกิน statement_timeout, deadlock,
+// ฐานข้อมูล/pooler รีสตาร์ต) ทรานแซกชันถูกยกเลิกทั้งก้อน ข้อมูลยังไม่ถูกบันทึก ส่งซ้ำได้ปลอดภัย
+// → 503 ข้อความไทย + retry-after แทน 500 "server" ที่ทำให้ผู้ใช้คิดว่าระบบพัง/ข้อมูลหาย
+const TRANSIENT_SQLSTATE = new Set([
+  '57014', // statement_timeout
+  '55P03', // lock_not_available
+  '40P01', // deadlock_detected
+  '25P03', // idle_in_transaction_session_timeout
+  '53300', // too_many_connections
+  '53400', // configuration_limit_exceeded
+  '57P01', '57P02', '57P03', // ฐานข้อมูลปิด/รีสตาร์ต/ยังไม่พร้อม
+  '08000', '08001', '08003', '08004', '08006', // การเชื่อมต่อขาด
+]);
+const TRANSIENT_NODE = new Set(['ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'EPIPE', 'EAI_AGAIN']);
+const TRANSIENT_MESSAGE = /timeout exceeded when trying to connect|Connection terminated|EMAXCONN|max clients reached|too many clients|remaining connection slots/i;
+const BUSY_RETRY_SECONDS = 5;
+
+export function isTransientDbError(err: unknown): boolean {
+  const e = err as { code?: unknown; message?: unknown } | null;
+  if (!e || typeof e !== 'object') return false;
+  if (typeof e.code === 'string' && (TRANSIENT_SQLSTATE.has(e.code) || TRANSIENT_NODE.has(e.code))) return true;
+  return typeof e.message === 'string' && TRANSIENT_MESSAGE.test(e.message);
+}
+
 export function toHttp(err: unknown): { status: number; body: { code: string; message: string; ref?: string; [k: string]: unknown } } {
   if (err instanceof HttpError) return { status: err.status, body: { code: err.code, message: err.message, ...err.extra } };
   if (err instanceof ZodError) {
@@ -47,6 +71,12 @@ export function toHttp(err: unknown): { status: number; body: { code: string; me
   const fe = err as { statusCode?: number; code?: string };
   if (typeof fe?.statusCode === 'number' && fe.statusCode >= 400 && fe.statusCode < 500 && fe.code?.startsWith('FST_')) {
     return { status: fe.statusCode === 413 ? 413 : 400, body: { code: 'invalid', message: 'รูปแบบคำขอไม่ถูกต้อง' } };
+  }
+  if (isTransientDbError(err)) {
+    return {
+      status: 503,
+      body: { code: 'busy', message: 'ระบบมีผู้ใช้งานพร้อมกันมาก รายการนี้ยังไม่ถูกบันทึก รอสักครู่แล้วลองใหม่', retryAfter: BUSY_RETRY_SECONDS, ref: randomUUID().slice(0, 8) },
+    };
   }
   const pgErr = err as PgError;
   // check/FK ของ DB เป็นด่านสุดท้าย (Zod ตรวจก่อนแล้ว) ข้อความ DB เป็นชื่อ constraint ภาษาอังกฤษ จึงไม่ส่งต่อ

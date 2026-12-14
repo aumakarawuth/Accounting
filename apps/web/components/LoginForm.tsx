@@ -26,6 +26,8 @@ function message(kind: Kind, e: ApiError): string {
     case 'rate_limited':
     case 'ip_limited':
       return th.error.rateLimited(Number(e.retryAfter ?? 60));
+    case 'busy':
+      return th.login.busy(Number(e.retryAfter ?? 5));
     case 'invalid':
       return kind === 'student' ? th.login.invalidStudent : th.login.invalidEmail;
     default:

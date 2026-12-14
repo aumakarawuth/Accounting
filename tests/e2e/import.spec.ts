@@ -6,7 +6,9 @@ test('นำเข้ารายชื่อ: ดาวน์โหลดไฟ
   const errors = watchErrors(page);
   await login(page, 'staff', env.adminEmail, env.adminPassword);
   await page.waitForURL('**/admin');
-  await page.getByRole('button', { name: 'นำเข้ารายชื่อ (CSV)' }).first().click();
+  // ปุ่มนำเข้าอยู่ใต้ "จัดการ" ของแต่ละห้อง
+  await page.getByRole('button', { name: 'จัดการ ม.5/2 บัญชี', exact: true }).click();
+  await page.getByRole('button', { name: 'นำเข้ารายชื่อ (CSV)' }).click();
   const link = page.getByRole('link', { name: /ดาวน์โหลดไฟล์ตัวอย่าง/ });
   await expect(link).toBeVisible();
   const res = await page.request.get((await link.getAttribute('href'))!);

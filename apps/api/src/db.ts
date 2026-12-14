@@ -7,7 +7,12 @@ import { HttpError } from './errors.js';
 export function createPool(connectionString: string, max = 10, log: (msg: string) => void = (m) => console.error(m)) {
   // ค่าเริ่มต้นของ pg ปิดการเชื่อมต่อที่ว่างเกิน 10 วินาที: ผู้ใช้อ่านหน้าจอนานกว่านั้นแทบทุกครั้ง
   // การกดหน้าถัดไปจึงต้องต่อฐานข้อมูลใหม่ (TLS + ยืนยันตัวตนกับ pooler) ทุกครั้ง · เก็บไว้ 5 นาทีแทน
-  const pool = new pg.Pool({ ...pgConfig(connectionString), max, idleTimeoutMillis: 300_000, keepAlive: true });
+  // connectionTimeoutMillis: รอ connection ว่างหรือต่อใหม่ได้ไม่เกินนี้ (ค่าเริ่มต้นของ pg คือรอไม่มีกำหนด)
+  // ฐานข้อมูลเต็ม/ช้า/ล่ม คำขอจะได้ 503 ให้ลองใหม่ แทนที่จะค้างจน function หมดเวลาและกองรอกันจนทุกหน้าค้าง
+  const pool = new pg.Pool({
+    ...pgConfig(connectionString), max, idleTimeoutMillis: 300_000, keepAlive: true,
+    connectionTimeoutMillis: Number(process.env.PG_CONNECT_TIMEOUT_MS ?? 10_000),
+  });
   // การเชื่อมต่อที่ว่างอยู่ถูกตัด (DB รีสตาร์ต, pooler ปิด idle): pool ทิ้งตัวที่เสียเอง ถ้าไม่มีตัวรับนี้ Node ล่มทั้งโปรเซส
   pool.on('error', (err) => log(`db pool: ${err.message}`));
   return pool;
@@ -30,7 +35,9 @@ export async function withUser<T>(
     // begin + ตั้งตัวตนในการไปกลับฐานข้อมูลรอบเดียว (simple query หลายคำสั่งรับพารามิเตอร์ไม่ได้ จึง escape ด้วย pg เอง)
     // ประหยัด 1 รอบต่อคำขอ ซึ่งมีผลเมื่อฐานข้อมูลอยู่คนละเครื่อง (Vercel → Supabase) docs/performance.md
     // statement_timeout ต่อทรานแซกชัน (ใช้กับ transaction pooling ได้): คำสั่งที่ค้างไม่ยึด connection ไว้ตลอด
-    await c.query(`begin; set local statement_timeout = '30s'; select set_config('app.user_id', ${c.escapeLiteral(user.id)}, true), set_config('app.client_info', ${c.escapeLiteral(user.clientInfo)}, true)`);
+    // idle_in_transaction: function ถูกตัด/แช่แข็งกลางทรานแซกชัน (Vercel หมดเวลา) ฐานข้อมูลตัดเองใน 60 วินาที
+    // ไม่ถือล็อกค้างไว้จนคำขออื่นต่อคิวรอ (เดิมไม่มีกำหนด)
+    await c.query(`begin; set local statement_timeout = '30s'; set local idle_in_transaction_session_timeout = '60s'; select set_config('app.user_id', ${c.escapeLiteral(user.id)}, true), set_config('app.client_info', ${c.escapeLiteral(user.clientInfo)}, true)`);
     const result = await fn(c);
     await c.query('commit');
     return result;
