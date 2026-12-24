@@ -1,21 +1,25 @@
-# ปลุก Supabase: แพ็กเกจฟรีหยุดโปรเจกต์อัตโนมัติเมื่อไม่มีการใช้ฐานข้อมูล 7 วัน
-# เรียก /api/health ทุกชั่วโมง ซึ่งรัน select 1 กับฐานข้อมูลจริง (ไม่มีการเขียนข้อมูล)
+# ปลุก Supabase (ชั้นที่ 2): แพ็กเกจฟรีหยุดโปรเจกต์เมื่อไม่มีการใช้ฐานข้อมูลจริงพอใน 7 วัน
+# ชั้นแรกคือ Vercel Cron (apps/web/vercel.json) วันละครั้งราวตี 3 เวลาไทย ตรงเวลากว่า GitHub
+# ตั้งทุกชั่วโมง แต่ GitHub รันจริงแค่วันละไม่กี่ครั้งและช้ากว่ากำหนดหลายชั่วโมง (ดูจากประวัติการรัน)
+# ถ้า GitHub ปิด workflow นี้เอง (repo สาธารณะที่ไม่มี commit 60 วัน) Vercel Cron ยังปลุกอยู่
+# /api/keepalive บันทึกเวลาลงตารางจริงและล้างข้อมูลหมดอายุ (select 1 ของ /api/health ไม่พอ
+# โปรเจกต์ถูกหยุดเมื่อ 22 ธ.ค. 2569 ทั้งที่ workflow นี้เรียก /api/health สำเร็จทุกวัน)
 name: keepalive
 on:
   schedule:
-    - cron: '17 * * * *' # ทุกชั่วโมง นาทีที่ 17 (ล่มจะรู้ภายในชั่วโมง)
+    - cron: '17 * * * *' # ทุกชั่วโมง นาทีที่ 17
   workflow_dispatch:
 permissions: {}
 jobs:
   ping:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
-      - name: เรียก health (ลองซ้ำ 5 ครั้ง เผื่อเซิร์ฟเวอร์กำลังตื่น)
+      - name: ปลุกฐานข้อมูล (ลองซ้ำ 5 ครั้ง เผื่อเซิร์ฟเวอร์กำลังตื่น)
         run: |
           for i in 1 2 3 4 5; do
-            if curl -fsS -m 30 https://accounting-web-three.vercel.app/api/health; then echo; exit 0; fi
-            sleep 30
+            if curl -fsS -m 30 https://accounting-web-three.vercel.app/api/keepalive; then echo; exit 0; fi
+            sleep 60
           done
-          echo "health ไม่ตอบ: ตรวจ Supabase ว่าถูกหยุด (paused) หรือไม่" >&2
+          echo "ฐานข้อมูลไม่ตอบ: เปิด Supabase โปรเจกต์ accounting-dev ดูว่าถูกหยุด (paused) หรือไม่ ถ้าใช่กด Resume project" >&2
           exit 1
