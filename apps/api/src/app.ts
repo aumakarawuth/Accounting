@@ -105,6 +105,15 @@ export function buildApp(opts: {
     return { ok: true };
   });
 
+  // ปลุกฐานข้อมูลอัตโนมัติ (Vercel Cron ใน apps/web/vercel.json + .github/workflows/keepalive.yml)
+  // ต้องเขียนข้อมูลจริง: select 1 ของ /health ไม่พอกันการหยุดของ Supabase แผนฟรี (ดู migration 20261224000100)
+  // ตอบแค่เวลา: log ของ GitHub Actions ใน repo สาธารณะใครก็เปิดดูได้ จำนวนที่ล้างจึงลง log ของเซิร์ฟเวอร์เท่านั้น
+  app.get('/keepalive', async () => {
+    const r = (await opts.pool.query('select app.keepalive() as r')).rows[0].r as { at: string; skipped?: string; purge?: Record<string, unknown> };
+    if (r.purge && Object.values(r.purge).some((n) => Number(n) > 0)) console.warn(JSON.stringify({ t: 'purge_expired', ...r.purge }));
+    return r.skipped ? { ok: true, at: r.at, skipped: r.skipped } : { ok: true, at: r.at };
+  });
+
   app.register(async (scope) => {
     authRoutes(scope, { pool: opts.pool, auth, cfg: opts.cfg, limiter });
     companyRoutes(scope, opts.pool, auth);
